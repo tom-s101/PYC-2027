@@ -16,7 +16,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="preload" as="image" href="/img/worship.jpg">
+    <link rel="preload" as="image" href="/img/meals-team.jpg">
     <style>
         /* ---------- Tokens (change the look of the whole page here) ---------- */
         :root {
@@ -95,6 +95,52 @@
         .hero-sub { font-size: clamp(1.15rem, 2.2vw, 1.75rem); font-weight: 500; letter-spacing: -0.015em; max-width: 30ch; margin-top: 18px; color: rgba(255,255,255,0.9); }
         .hero-meta { margin-top: 14px; font-size: 1rem; color: var(--text-dim); }
         .cta-row { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 30px; align-items: center; }
+
+        /* ---------- Slat shutter hero ----------
+           Cover photo (img/meals-team.jpg) is cut into horizontal slats that flip shut on
+           first load, then flip open like blinds as you scroll, revealing img/prayer.jpg. */
+        .shutter { position: relative; height: 270vh; background: #000; }
+        .shutter > .hero { position: sticky; top: 0; height: 100vh; height: 100svh; min-height: 0; }
+        .shutter > .hero::after { display: none; }
+        .shutter-reveal { position: absolute; inset: 0; z-index: -3; overflow: hidden; opacity: 0; transition: opacity .6s ease; }
+        .shutter.ready .shutter-reveal { opacity: 1; }
+        .shutter-reveal img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 45%; transform-origin: 50% 50%; will-change: transform; }
+        .shutter-reveal::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(0,0,0,0.82) 0%, rgba(0,0,0,0.35) 45%, rgba(0,0,0,0.1) 75%), linear-gradient(180deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0) 25%); }
+        .shutter-slats { position: absolute; inset: 0; z-index: -2; perspective: 1800px; }
+        .slat { position: absolute; left: 0; right: 0; overflow: hidden; transform-origin: 50% 50%; backface-visibility: hidden; -webkit-backface-visibility: hidden; will-change: transform; transform: rotateX(90deg); }
+        .slat-img {
+            position: absolute; left: 0; width: 100%;
+            background-image:
+                linear-gradient(180deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0) 28%),
+                linear-gradient(0deg, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.5) 40%, rgba(0,0,0,0) 72%),
+                url('/img/meals-team.jpg');
+            background-size: 100% 100%, 100% 100%, cover;
+            background-position: center, center, 50% 35%;
+        }
+        .slat-shade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
+        .shutter-copy { position: absolute; left: 0; right: 0; bottom: 0; margin: 0 auto; will-change: transform, opacity; }
+        .cover-copy .intro-up { opacity: 0; transform: translateY(26px); }
+        .shutter.intro-done .cover-copy .intro-up { opacity: 1; transform: none; transition: opacity .9s cubic-bezier(.2,.7,.2,1), transform .9s cubic-bezier(.2,.7,.2,1); }
+        .shutter.intro-done .cover-copy .intro-up:nth-child(2) { transition-delay: .08s; }
+        .shutter.intro-done .cover-copy .intro-up:nth-child(3) { transition-delay: .16s; }
+        .shutter.intro-done .cover-copy .intro-up:nth-child(4) { transition-delay: .24s; }
+        .shutter.intro-done .cover-copy .intro-up:nth-child(5) { transition-delay: .32s; }
+        .shutter.intro-done .cover-copy .intro-up:nth-child(6) { transition-delay: .40s; }
+        .shutter.intro-done .cover-copy .intro-up:nth-child(7) { transition-delay: .48s; }
+        .reveal-copy { opacity: 0; pointer-events: none; padding-bottom: max(64px, env(safe-area-inset-bottom)); }
+        .reveal-copy h2 { font-size: clamp(2.8rem, 8.5vw, 7rem); font-weight: 800; letter-spacing: -0.045em; line-height: 0.98; }
+        .reveal-copy h2 span { display: block; }
+        .reveal-copy .caption { margin-top: 18px; max-width: 40ch; font-size: clamp(1.05rem, 1.8vw, 1.35rem); font-weight: 500; color: rgba(255,255,255,0.88); letter-spacing: -0.01em; }
+        .scroll-cue { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255,255,255,0.6); opacity: 0; transition: opacity .6s; }
+        .shutter.intro-done .scroll-cue { opacity: 1; }
+        @media (max-width: 700px) { .shutter { height: 230vh; } .scroll-cue { display: none; } }
+        @media (prefers-reduced-motion: reduce) {
+            .shutter { height: auto; }
+            .shutter > .hero { position: relative; }
+            .slat { transform: none !important; }
+            .cover-copy .intro-up { opacity: 1; transform: none; }
+            .reveal-copy, .scroll-cue { display: none; }
+        }
 
         /* ---------- Statement ---------- */
         .statement { padding: 140px 0 120px; background: var(--bg); }
@@ -291,6 +337,7 @@
             [data-words] .w { color: inherit !important; }
         }
     </style>
+    <noscript><style>.cover-copy .intro-up{opacity:1;transform:none}.shutter{height:auto}.shutter-reveal{opacity:1}.shutter > .hero{position:relative}</style></noscript>
 </head>
 <body>
 
@@ -332,22 +379,32 @@
 </header>
 
 <main id="top">
-    <!-- Hero: photo with text on top -->
-    <section class="hero">
-        <picture>
-            <img class="hero-img" src="/img/worship.jpg" alt="Hundreds of young people praying together in the conference hall" fetchpriority="high">
-        </picture>
-        <div class="wrap hero-copy">
-            <img class="hero-logo" src="/img/pyc-logo.png" alt="Philippine Youth for Christ logo">
-            <p class="eyebrow">Philippine Youth for Christ <span data-cfg="year">2027</span></p>
-            <h1 data-cfg="heroTitle">PYC <span data-cfg="year">2027</span></h1>
-            <p class="hero-sub" data-cfg="heroSub">Worship, the Word, and a generation that shows up for each other.</p>
-            <p class="hero-tag">An unforgettable conference experience.</p>
-            <p class="hero-meta" data-cfg="heroMeta">Dates and venue to be announced.</p>
-            <div class="cta-row">
+    <!-- Hero: slat-shutter animation. Cover = img/meals-team.jpg, reveal on scroll = img/prayer.jpg -->
+    <section class="shutter" id="hero">
+        <div class="hero">
+            <div class="shutter-reveal"><img src="/img/prayer.jpg" alt="Hundreds of young people praying together in the conference hall" loading="eager"></div>
+            <div class="shutter-slats" id="slats" role="img" aria-label="PYC volunteers smiling together at the meals table"></div>
+            <div class="wrap hero-copy shutter-copy cover-copy">
+            <img class="hero-logo intro-up" src="/img/pyc-logo.png" alt="Philippine Youth for Christ logo">
+            <p class="eyebrow intro-up">Philippine Youth for Christ <span data-cfg="year">2027</span></p>
+            <h1 class="intro-up" data-cfg="heroTitle">PYC <span data-cfg="year">2027</span></h1>
+            <p class="hero-sub intro-up" data-cfg="heroSub">Worship, the Word, and a generation that shows up for each other.</p>
+            <p class="hero-tag intro-up">An unforgettable conference experience.</p>
+            <p class="hero-meta intro-up" data-cfg="heroMeta">Dates and venue to be announced.</p>
+            <div class="cta-row intro-up">
                 <a class="pill" href="/register-v2" data-register>Register now</a>
                 <a class="pill ghost" href="#experience">See what to expect</a>
             </div>
+        </div>
+            <div class="wrap shutter-copy reveal-copy" aria-hidden="true">
+                <p class="eyebrow" data-cfg="heroMeta">June 2–6, 2027 · SMX Convention Center Davao</p>
+                <h2><span>Hundreds of voices.</span><span>One Vine.</span></h2>
+                <p class="caption">Five days of worship, the Word, and a generation that shows up for each other.</p>
+                <div class="cta-row">
+                    <a class="pill" href="/register-v2" data-register tabindex="-1">Register now</a>
+                </div>
+            </div>
+            <div class="scroll-cue" aria-hidden="true">Scroll</div>
         </div>
     </section>
 
@@ -440,6 +497,8 @@
             <p class="lead rv d1">A look at what the week feels like.</p>
         </div>
         <div class="rail" id="rail">
+            <figure><img src="/img/meals-team.jpg" alt="Volunteers smiling together at the meals table" loading="lazy"><figcaption>The volunteer team</figcaption></figure>
+            <figure><img src="/img/prayer.jpg" alt="The conference hall bowed in prayer" loading="lazy"><figcaption>Prayer</figcaption></figure>
             <figure><img src="/img/media-team.jpg" alt="The PYC media team with their cameras" loading="lazy"><figcaption>The media team</figcaption></figure>
             <figure class="tall"><img src="/img/sabbath.jpg" alt="Friends dressed for Sabbath" style="object-position:50% 60%" loading="lazy"><figcaption>Sabbath</figcaption></figure>
             <figure><img src="/img/session.jpg" alt="A speaker answering questions from delegates" loading="lazy"><figcaption>Q&amp;A sessions</figcaption></figure>
@@ -639,8 +698,102 @@
         wordBlocks.push({ el: el, spans: el.querySelectorAll('.w') });
     });
 
-    var heroPic = document.querySelector('.hero picture');
-    var heroCopy = document.querySelector('.hero-copy');
+    // ---- Slat shutter hero ----
+    var shutter = document.getElementById('hero');
+    var slatBox = document.getElementById('slats');
+    var coverCopy = shutter.querySelector('.cover-copy');
+    var revealCopy = shutter.querySelector('.reveal-copy');
+    var revealImg = shutter.querySelector('.shutter-reveal img');
+    var slats = [], introDone = false;
+
+    function buildSlats() {
+        var n = window.innerWidth < 700 ? 8 : 12;
+        var h = slatBox.clientHeight;
+        slatBox.textContent = '';
+        slats = [];
+        for (var i = 0; i < n; i++) {
+            var top = Math.floor(h * i / n), bottom = Math.floor(h * (i + 1) / n);
+            var slat = document.createElement('div');
+            slat.className = 'slat';
+            slat.style.top = top + 'px';
+            slat.style.height = (bottom - top + 1) + 'px'; // 1px overlap hides seams
+            var img = document.createElement('div');
+            img.className = 'slat-img';
+            img.style.top = (-top) + 'px';
+            img.style.height = h + 'px';
+            var shade = document.createElement('div');
+            shade.className = 'slat-shade';
+            slat.appendChild(img); slat.appendChild(shade);
+            slatBox.appendChild(slat);
+            slats.push({ el: slat, shade: shade });
+        }
+    }
+    // amount 0 = shut (cover visible), 1 = fully open (reveal visible)
+    function setSlat(s, amount) {
+        // Fully shut = flat (no 3D), so the cover photo shows with no hairline seams.
+        s.el.style.transform = amount <= 0.001 ? 'none' : 'rotateX(' + (amount * 90).toFixed(2) + 'deg)';
+        s.shade.style.opacity = (amount * 0.7).toFixed(3);
+    }
+    function shutterProgress() {
+        var r = shutter.getBoundingClientRect();
+        var travel = shutter.offsetHeight - window.innerHeight;
+        return travel > 0 ? clamp01(-r.top / travel) : 0;
+    }
+    function shutterFrame() {
+        if (!introDone || reduce) return;
+        var p = shutterProgress(), n = slats.length;
+        // Slats open top-to-bottom between 15% and 85% of the scroll.
+        for (var i = 0; i < n; i++) {
+            var start = 0.15 + (i / n) * 0.42;
+            setSlat(slats[i], ease(clamp01((p - start) / 0.28)));
+        }
+        coverCopy.style.opacity = (1 - clamp01(p / 0.22)).toFixed(3);
+        coverCopy.style.transform = 'translateY(' + (-p * 120).toFixed(1) + 'px)';
+        coverCopy.style.pointerEvents = p > 0.15 ? 'none' : '';
+        var rp = clamp01((p - 0.72) / 0.2);
+        revealCopy.style.opacity = rp.toFixed(3);
+        revealCopy.style.transform = 'translateY(' + ((1 - ease(rp)) * 40).toFixed(1) + 'px)';
+        revealCopy.style.pointerEvents = rp > 0.6 ? 'auto' : 'none';
+        revealCopy.setAttribute('aria-hidden', rp > 0.6 ? 'false' : 'true');
+        revealImg.style.transform = 'scale(' + (1.14 - 0.14 * ease(p)).toFixed(4) + ')';
+        var cue = shutter.querySelector('.scroll-cue'); if (cue) cue.style.opacity = p > 0.05 ? '0' : '';
+    }
+    // First load: slats flip shut one after another to form the cover, then the words rise in.
+    function runIntro() {
+        buildSlats();
+        if (reduce) { slats.forEach(function (s) { setSlat(s, 0); }); shutter.classList.add('ready', 'intro-done'); introDone = true; return; }
+        var t0 = null, dur = 1300, n = slats.length;
+        function step(ts) {
+            if (t0 === null) t0 = ts;
+            var t = ts - t0;
+            for (var i = 0; i < n; i++) {
+                var local = clamp01((t - i * (550 / n)) / (dur - 550));
+                setSlat(slats[i], 1 - ease(local));
+            }
+            if (t < dur + 50) { requestAnimationFrame(step); }
+            else {
+                introDone = true;
+                shutter.classList.add('ready', 'intro-done');
+                shutterFrame();
+            }
+        }
+        requestAnimationFrame(step);
+    }
+    // Wait for the cover photo (max 2.5 s) so the slats never flip in empty.
+    (function () {
+        var started = false;
+        function go() { if (!started) { started = true; runIntro(); } }
+        var probe = new Image();
+        probe.onload = go; probe.onerror = go;
+        probe.src = '/img/meals-team.jpg';
+        if (probe.complete) go();
+        setTimeout(go, 2500);
+    })();
+    var resizeTimer;
+    window.addEventListener('resize', function () {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(function () { if (!introDone) return; buildSlats(); shutterFrame(); }, 150);
+    });
     var tiles = document.querySelectorAll('.tile');
     var tilts = document.querySelectorAll('[data-tilt]');
     var zooms = document.querySelectorAll('[data-zoom]');
@@ -657,13 +810,8 @@
         });
         if (reduce) return;
 
-        // Hero: photo slowly zooms, words drift up and fade as you leave it
-        if (y < vh * 1.2) {
-            var hp = clamp01(y / vh);
-            heroPic.style.transform = 'scale(' + (1 + hp * 0.06).toFixed(4) + ') translateY(' + (hp * 6).toFixed(2) + '%)';
-            heroCopy.style.transform = 'translateY(' + (-hp * 70).toFixed(1) + 'px)';
-            heroCopy.style.opacity = (1 - hp * 1.3).toFixed(3);
-        }
+        // Hero: slat shutter opens as you scroll
+        shutterFrame();
 
         // Photo cards: picture moves slower than the card (parallax)
         tiles.forEach(function (t) {
