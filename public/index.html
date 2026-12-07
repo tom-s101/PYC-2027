@@ -97,49 +97,40 @@
         .cta-row { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 30px; align-items: center; }
 
         /* ---------- Slat shutter hero ----------
-           Cover photo (img/meals-team.jpg) is cut into horizontal slats that flip shut on
-           first load, then flip open like blinds as you scroll, revealing img/prayer.jpg. */
-        .shutter { position: relative; height: 270vh; background: #000; }
-        .shutter > .hero { position: sticky; top: 0; height: 100vh; height: 100svh; min-height: 0; }
-        .shutter > .hero::after { display: none; }
-        .shutter-reveal { position: absolute; inset: 0; z-index: -3; overflow: hidden; opacity: 0; transition: opacity .6s ease; }
-        .shutter.ready .shutter-reveal { opacity: 1; }
-        .shutter-reveal img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 45%; transform-origin: 50% 50%; will-change: transform; }
-        .shutter-reveal::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(0,0,0,0.82) 0%, rgba(0,0,0,0.35) 45%, rgba(0,0,0,0.1) 75%), linear-gradient(180deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0) 25%); }
-        .shutter-slats { position: absolute; inset: 0; z-index: -2; perspective: 1800px; }
-        .slat { position: absolute; left: 0; right: 0; overflow: hidden; transform-origin: 50% 50%; backface-visibility: hidden; -webkit-backface-visibility: hidden; will-change: transform; transform: rotateX(90deg); }
-        .slat-img {
-            position: absolute; left: 0; width: 100%;
-            background-image:
-                linear-gradient(180deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0) 28%),
-                linear-gradient(0deg, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.5) 40%, rgba(0,0,0,0) 72%),
-                url('/img/meals-team.jpg');
-            background-size: 100% 100%, 100% 100%, cover;
-            background-position: center, center, 50% 35%;
+           Line-for-line port of the 21st.dev SlatShutterHero React component (motion/react)
+           to plain CSS + JS. Cover = img/meals-team.jpg cut into 8 vertical slats; on scroll
+           the slats slide up/down (alternating) from the centre outwards, revealing
+           img/prayer.jpg, and the two-line headline swaps. */
+        .shutter { position: relative; width: 100%; background: #000; height: 300vh; height: 300svh; }   /* length = 3 */
+        .shutter-stage { position: sticky; top: 0; width: 100%; height: 100vh; height: 100svh; overflow: hidden; }
+        .shutter-reveal { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; will-change: transform; transform: scale(1.18); }
+        .shutter-slats { position: absolute; inset: 0; display: flex; }
+        .slat { position: relative; height: 100%; overflow: hidden; will-change: transform; }
+        .slat-img { position: absolute; top: 0; bottom: 0; background-size: cover; background-position: center; background-image: url('/img/meals-team.jpg'); }
+        .shutter-shade { position: absolute; inset: 0; background: #000; opacity: 0.45; pointer-events: none; }
+        .shutter-grad { position: absolute; left: 0; right: 0; bottom: 0; height: 66.6667%; pointer-events: none;
+            background: linear-gradient(to top, rgba(0,0,0,0.65), rgba(0,0,0,0.25), rgba(0,0,0,0)); }
+        .shutter-copy { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; padding: 24px; }
+        .shutter-copy .copy-main { min-width: 0; }
+        .shutter-logo { width: clamp(96px, 11vw, 150px); height: auto; margin-bottom: 18px; filter: drop-shadow(0 2px 12px rgba(0,0,0,0.45)); }
+        .shutter-kicker { margin-bottom: 16px; font-size: 15px; color: rgba(255,255,255,0.8); }
+        .shutter-title { font-size: clamp(40px, 5.6vw, 84px); font-weight: 400; line-height: 1.02; letter-spacing: -0.035em; color: #fff; }
+        .shutter-title .line { display: block; overflow: hidden; padding-bottom: 0.08em; }
+        .shutter-title .line-in { display: block; transform: translateY(0%); }
+        .shutter-caption { display: none; max-width: 28ch; text-align: right; font-size: 15px; line-height: 1.375; color: rgba(255,255,255,0.85); opacity: 0; }
+        .shutter .cta-row { margin-top: 24px; }
+        @media (min-width: 768px) {
+            .shutter-copy { padding: 24px 48px 48px; }
+            .shutter-title .line { white-space: nowrap; }
+            .shutter-caption { display: block; }
         }
-        .slat-shade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
-        .shutter-copy { position: absolute; left: 0; right: 0; bottom: 0; margin: 0 auto; will-change: transform, opacity; }
-        .cover-copy .intro-up { opacity: 0; transform: translateY(26px); }
-        .shutter.intro-done .cover-copy .intro-up { opacity: 1; transform: none; transition: opacity .9s cubic-bezier(.2,.7,.2,1), transform .9s cubic-bezier(.2,.7,.2,1); }
-        .shutter.intro-done .cover-copy .intro-up:nth-child(2) { transition-delay: .08s; }
-        .shutter.intro-done .cover-copy .intro-up:nth-child(3) { transition-delay: .16s; }
-        .shutter.intro-done .cover-copy .intro-up:nth-child(4) { transition-delay: .24s; }
-        .shutter.intro-done .cover-copy .intro-up:nth-child(5) { transition-delay: .32s; }
-        .shutter.intro-done .cover-copy .intro-up:nth-child(6) { transition-delay: .40s; }
-        .shutter.intro-done .cover-copy .intro-up:nth-child(7) { transition-delay: .48s; }
-        .reveal-copy { opacity: 0; pointer-events: none; padding-bottom: max(64px, env(safe-area-inset-bottom)); }
-        .reveal-copy h2 { font-size: clamp(2.8rem, 8.5vw, 7rem); font-weight: 800; letter-spacing: -0.045em; line-height: 0.98; }
-        .reveal-copy h2 span { display: block; }
-        .reveal-copy .caption { margin-top: 18px; max-width: 40ch; font-size: clamp(1.05rem, 1.8vw, 1.35rem); font-weight: 500; color: rgba(255,255,255,0.88); letter-spacing: -0.01em; }
-        .scroll-cue { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255,255,255,0.6); opacity: 0; transition: opacity .6s; }
-        .shutter.intro-done .scroll-cue { opacity: 1; }
-        @media (max-width: 700px) { .shutter { height: 230vh; } .scroll-cue { display: none; } }
+        /* Reduced motion: static revealed image + reveal headline (as the original does) */
         @media (prefers-reduced-motion: reduce) {
-            .shutter { height: auto; }
-            .shutter > .hero { position: relative; }
-            .slat { transform: none !important; }
-            .cover-copy .intro-up { opacity: 1; transform: none; }
-            .reveal-copy, .scroll-cue { display: none; }
+            .shutter { height: 100vh; height: 100svh; }
+            .shutter-reveal { transform: none !important; }
+            .shutter-slats, .shutter-caption { display: none; }
+            .shutter-shade { opacity: 0.25 !important; }
+            .shutter-grad { display: none; }
         }
 
         /* ---------- Statement ---------- */
@@ -337,7 +328,7 @@
             [data-words] .w { color: inherit !important; }
         }
     </style>
-    <noscript><style>.cover-copy .intro-up{opacity:1;transform:none}.shutter{height:auto}.shutter-reveal{opacity:1}.shutter > .hero{position:relative}</style></noscript>
+    <noscript><style>.shutter{height:100vh;height:100svh}.shutter-reveal{transform:none}.shutter-slats,.shutter-caption{display:none}</style></noscript>
 </head>
 <body>
 
@@ -379,32 +370,25 @@
 </header>
 
 <main id="top">
-    <!-- Hero: slat-shutter animation. Cover = img/meals-team.jpg, reveal on scroll = img/prayer.jpg -->
+    <!-- Hero: SlatShutterHero (props live in the SHUTTER block in the script below) -->
     <section class="shutter" id="hero">
-        <div class="hero">
-            <div class="shutter-reveal"><img src="/img/prayer.jpg" alt="Hundreds of young people praying together in the conference hall" loading="eager"></div>
+        <div class="shutter-stage">
+            <img class="shutter-reveal" src="/img/prayer.jpg" alt="Hundreds of young people praying together in the conference hall">
             <div class="shutter-slats" id="slats" role="img" aria-label="PYC volunteers smiling together at the meals table"></div>
-            <div class="wrap hero-copy shutter-copy cover-copy">
-            <img class="hero-logo intro-up" src="/img/pyc-logo.png" alt="Philippine Youth for Christ logo">
-            <p class="eyebrow intro-up">Philippine Youth for Christ <span data-cfg="year">2027</span></p>
-            <h1 class="intro-up" data-cfg="heroTitle">PYC <span data-cfg="year">2027</span></h1>
-            <p class="hero-sub intro-up" data-cfg="heroSub">Worship, the Word, and a generation that shows up for each other.</p>
-            <p class="hero-tag intro-up">An unforgettable conference experience.</p>
-            <p class="hero-meta intro-up" data-cfg="heroMeta">Dates and venue to be announced.</p>
-            <div class="cta-row intro-up">
-                <a class="pill" href="/register-v2" data-register>Register now</a>
-                <a class="pill ghost" href="#experience">See what to expect</a>
-            </div>
-        </div>
-            <div class="wrap shutter-copy reveal-copy" aria-hidden="true">
-                <p class="eyebrow" data-cfg="heroMeta">June 2–6, 2027 · SMX Convention Center Davao</p>
-                <h2><span>Hundreds of voices.</span><span>One Vine.</span></h2>
-                <p class="caption">Five days of worship, the Word, and a generation that shows up for each other.</p>
-                <div class="cta-row">
-                    <a class="pill" href="/register-v2" data-register tabindex="-1">Register now</a>
+            <div class="shutter-shade" id="shutterShade"></div>
+            <div class="shutter-grad"></div>
+            <div class="shutter-copy">
+                <div class="copy-main">
+                    <img class="shutter-logo" src="/img/pyc-logo.png" alt="Philippine Youth for Christ logo">
+                    <p class="shutter-kicker" id="shutterKicker">PYC 2027 · June 2–6 · SMX Convention Center Davao</p>
+                    <h1 class="shutter-title" id="shutterTitle"><span class="line"><span class="line-in">Abide in me,</span></span><span class="line"><span class="line-in">and I in you.</span></span></h1>
+                    <div class="cta-row">
+                        <a class="pill" href="/register-v2" data-register>Register now</a>
+                        <a class="pill ghost" href="#experience">See what to expect</a>
+                    </div>
                 </div>
+                <p class="shutter-caption" id="shutterCaption">Five days of worship, the Word, and a generation that shows up for each other.</p>
             </div>
-            <div class="scroll-cue" aria-hidden="true">Scroll</div>
         </div>
     </section>
 
@@ -698,102 +682,140 @@
         wordBlocks.push({ el: el, spans: el.querySelectorAll('.w') });
     });
 
-    // ---- Slat shutter hero ----
-    var shutter = document.getElementById('hero');
-    var slatBox = document.getElementById('slats');
-    var coverCopy = shutter.querySelector('.cover-copy');
-    var revealCopy = shutter.querySelector('.reveal-copy');
-    var revealImg = shutter.querySelector('.shutter-reveal img');
-    var slats = [], introDone = false;
+    // ============================================================
+    // SlatShutterHero — plain-JS port of the React/motion component.
+    // Edit the words and photos here:
+    // ============================================================
+    var SHUTTER = {
+        coverSrc: '/img/meals-team.jpg',
+        revealSrc: '/img/prayer.jpg',
+        kicker: 'PYC 2027 · June 2–6 · SMX Convention Center Davao',
+        coverTitle: ['Abide in me,', 'and I in you.'],
+        revealTitle: ['Hundreds of voices.', 'One Vine.'],
+        caption: 'Five days of worship, the Word, and a generation that shows up for each other.',
+        slats: 8
+    };
+    (function slatShutter() {
+        var section = document.getElementById('hero');
+        var slatBox = document.getElementById('slats');
+        var revealImg = section.querySelector('.shutter-reveal');
+        var shadeEl = document.getElementById('shutterShade');
+        var captionEl = document.getElementById('shutterCaption');
+        var lines = section.querySelectorAll('#shutterTitle .line-in');
+        document.getElementById('shutterKicker').textContent = SHUTTER.kicker;
+        captionEl.textContent = SHUTTER.caption;
+        revealImg.src = SHUTTER.revealSrc;
 
-    function buildSlats() {
-        var n = window.innerWidth < 700 ? 8 : 12;
-        var h = slatBox.clientHeight;
-        slatBox.textContent = '';
-        slats = [];
+        // cubicBezier(0.42, 0, 0, 1) — same curve the component passes to useTransform
+        function bezier(x1, y1, x2, y2) {
+            function a(a1, a2) { return 1 - 3 * a2 + 3 * a1; }
+            function b(a1, a2) { return 3 * a2 - 6 * a1; }
+            function c(a1) { return 3 * a1; }
+            function calc(t, a1, a2) { return ((a(a1, a2) * t + b(a1, a2)) * t + c(a1)) * t; }
+            function slope(t, a1, a2) { return 3 * a(a1, a2) * t * t + 2 * b(a1, a2) * t + c(a1); }
+            return function (x) {
+                if (x <= 0) return 0; if (x >= 1) return 1;
+                var t = x;
+                for (var i = 0; i < 8; i++) { var sl = slope(t, x1, x2); if (sl === 0) break; t -= (calc(t, x1, x2) - x) / sl; }
+                t = Math.min(1, Math.max(0, t));
+                return calc(t, y1, y2);
+            };
+        }
+        var easeShutter = bezier(0.42, 0, 0, 1);
+        // useTransform(progress, [from, to], [a, b], { ease }) — clamped
+        function mapRange(v, from, to, a, b, easing) {
+            var t = clamp01((v - from) / (to - from));
+            return a + (b - a) * (easing ? easing(t) : t);
+        }
+
+        // Title: two masked lines; swap = exit up (0.45s) then enter from below (0.9s), like AnimatePresence mode="wait"
+        var shownState = 'cover', targetState = 'cover', busy = false;
+        function setLines(state) {
+            var txt = state === 'reveal' ? SHUTTER.revealTitle : SHUTTER.coverTitle;
+            lines[0].textContent = txt[0]; lines[1].textContent = txt[1];
+        }
+        function animateTo(state) {
+            busy = true;
+            lines.forEach(function (ln, i) {
+                ln.style.transition = 'transform .45s cubic-bezier(0.42,0,1,1) ' + (0.05 * i) + 's';
+                ln.style.transform = 'translateY(-110%)';
+            });
+            setTimeout(function () {
+                shownState = state; setLines(state);
+                lines.forEach(function (ln) { ln.style.transition = 'none'; ln.style.transform = 'translateY(110%)'; });
+                void lines[0].offsetWidth; // apply the reset before animating in
+                lines.forEach(function (ln, i) {
+                    ln.style.transition = 'transform .9s cubic-bezier(0.42,0,0,1) ' + (0.08 * i) + 's';
+                    ln.style.transform = 'translateY(0%)';
+                });
+                setTimeout(function () { busy = false; if (targetState !== shownState) animateTo(targetState); }, 980);
+            }, 500);
+        }
+        setLines('cover');
+
+        if (reduce) {
+            // Same as the component's reduced-motion branch: revealed image + reveal headline, no animation
+            setLines('reveal');
+            return;
+        }
+
+        // Slats: vertical strips of the cover photo
+        var n = SHUTTER.slats, slatEls = [];
         for (var i = 0; i < n; i++) {
-            var top = Math.floor(h * i / n), bottom = Math.floor(h * (i + 1) / n);
             var slat = document.createElement('div');
             slat.className = 'slat';
-            slat.style.top = top + 'px';
-            slat.style.height = (bottom - top + 1) + 'px'; // 1px overlap hides seams
+            slat.style.width = (100 / n) + '%';
             var img = document.createElement('div');
             img.className = 'slat-img';
-            img.style.top = (-top) + 'px';
-            img.style.height = h + 'px';
-            var shade = document.createElement('div');
-            shade.className = 'slat-shade';
-            slat.appendChild(img); slat.appendChild(shade);
+            img.style.width = (n * 100) + '%';
+            img.style.left = (-i * 100) + '%';
+            img.style.backgroundImage = 'url(' + SHUTTER.coverSrc + ')';
+            slat.appendChild(img);
             slatBox.appendChild(slat);
-            slats.push({ el: slat, shade: shade });
+            var mid = (n - 1) / 2;
+            var order = Math.abs(i - mid) / Math.max(mid, 1);   // open from the centre outwards
+            var start = 0.12 + order * 0.16;
+            slatEls.push({ el: slat, start: start, end: start + 0.42, dir: i % 2 === 0 ? -1 : 1 });
         }
-    }
-    // amount 0 = shut (cover visible), 1 = fully open (reveal visible)
-    function setSlat(s, amount) {
-        // Fully shut = flat (no 3D), so the cover photo shows with no hairline seams.
-        s.el.style.transform = amount <= 0.001 ? 'none' : 'rotateX(' + (amount * 90).toFixed(2) + 'deg)';
-        s.shade.style.opacity = (amount * 0.7).toFixed(3);
-    }
-    function shutterProgress() {
-        var r = shutter.getBoundingClientRect();
-        var travel = shutter.offsetHeight - window.innerHeight;
-        return travel > 0 ? clamp01(-r.top / travel) : 0;
-    }
-    function shutterFrame() {
-        if (!introDone || reduce) return;
-        var p = shutterProgress(), n = slats.length;
-        // Slats open top-to-bottom between 15% and 85% of the scroll.
-        for (var i = 0; i < n; i++) {
-            var start = 0.15 + (i / n) * 0.42;
-            setSlat(slats[i], ease(clamp01((p - start) / 0.28)));
+
+        // Scroll progress: offset ["start start", "end end"]
+        function rawProgress() {
+            var r = section.getBoundingClientRect();
+            var travel = section.offsetHeight - window.innerHeight;
+            return travel > 0 ? clamp01(-r.top / travel) : 0;
         }
-        coverCopy.style.opacity = (1 - clamp01(p / 0.22)).toFixed(3);
-        coverCopy.style.transform = 'translateY(' + (-p * 120).toFixed(1) + 'px)';
-        coverCopy.style.pointerEvents = p > 0.15 ? 'none' : '';
-        var rp = clamp01((p - 0.72) / 0.2);
-        revealCopy.style.opacity = rp.toFixed(3);
-        revealCopy.style.transform = 'translateY(' + ((1 - ease(rp)) * 40).toFixed(1) + 'px)';
-        revealCopy.style.pointerEvents = rp > 0.6 ? 'auto' : 'none';
-        revealCopy.setAttribute('aria-hidden', rp > 0.6 ? 'false' : 'true');
-        revealImg.style.transform = 'scale(' + (1.14 - 0.14 * ease(p)).toFixed(4) + ')';
-        var cue = shutter.querySelector('.scroll-cue'); if (cue) cue.style.opacity = p > 0.05 ? '0' : '';
-    }
-    // First load: slats flip shut one after another to form the cover, then the words rise in.
-    function runIntro() {
-        buildSlats();
-        if (reduce) { slats.forEach(function (s) { setSlat(s, 0); }); shutter.classList.add('ready', 'intro-done'); introDone = true; return; }
-        var t0 = null, dur = 1300, n = slats.length;
-        function step(ts) {
-            if (t0 === null) t0 = ts;
-            var t = ts - t0;
-            for (var i = 0; i < n; i++) {
-                var local = clamp01((t - i * (550 / n)) / (dur - 550));
-                setSlat(slats[i], 1 - ease(local));
+        // useSpring(scrollYProgress, { stiffness: 140, damping: 30, mass: 0.4 })
+        var pos = rawProgress(), vel = 0, last = null;
+        function render(p) {
+            slatEls.forEach(function (s) {
+                var y = mapRange(p, s.start, s.end, 0, s.dir * 104, easeShutter);
+                var sx = mapRange(p, s.start, s.end, 1, 0.82, easeShutter);
+                s.el.style.transform = 'translateY(' + y.toFixed(3) + '%) scaleX(' + sx.toFixed(4) + ')';
+            });
+            revealImg.style.transform = 'scale(' + mapRange(p, 0.1, 0.85, 1.18, 1, easeShutter).toFixed(4) + ')';
+            shadeEl.style.opacity = mapRange(p, 0, 0.5, 0.45, 0.2).toFixed(3);
+            captionEl.style.opacity = mapRange(p, 0.7, 0.85, 0, 1).toFixed(3);
+        }
+        function tick(ts) {
+            var target = rawProgress();
+            // revealed = scrollYProgress > 0.42 (raw, not smoothed)
+            var want = target > 0.42 ? 'reveal' : 'cover';
+            if (want !== targetState) { targetState = want; if (!busy && targetState !== shownState) animateTo(targetState); }
+            var dt = last === null ? 1 / 60 : Math.min(0.064, (ts - last) / 1000);
+            last = ts;
+            var steps = Math.ceil(dt / (1 / 240)), h = dt / steps;
+            for (var k = 0; k < steps; k++) {
+                var acc = (-140 * (pos - target) - 30 * vel) / 0.4;
+                vel += acc * h; pos += vel * h;
             }
-            if (t < dur + 50) { requestAnimationFrame(step); }
-            else {
-                introDone = true;
-                shutter.classList.add('ready', 'intro-done');
-                shutterFrame();
-            }
+            if (Math.abs(pos - target) < 0.0005 && Math.abs(vel) < 0.0005) { pos = target; vel = 0; }
+            render(pos);
+            requestAnimationFrame(tick);
         }
-        requestAnimationFrame(step);
-    }
-    // Wait for the cover photo (max 2.5 s) so the slats never flip in empty.
-    (function () {
-        var started = false;
-        function go() { if (!started) { started = true; runIntro(); } }
-        var probe = new Image();
-        probe.onload = go; probe.onerror = go;
-        probe.src = '/img/meals-team.jpg';
-        if (probe.complete) go();
-        setTimeout(go, 2500);
+        render(pos);
+        requestAnimationFrame(tick);
     })();
-    var resizeTimer;
-    window.addEventListener('resize', function () {
-        clearTimeout(resizeTimer);
-        resizeTimer = setTimeout(function () { if (!introDone) return; buildSlats(); shutterFrame(); }, 150);
-    });
+
     var tiles = document.querySelectorAll('.tile');
     var tilts = document.querySelectorAll('[data-tilt]');
     var zooms = document.querySelectorAll('[data-zoom]');
@@ -810,8 +832,6 @@
         });
         if (reduce) return;
 
-        // Hero: slat shutter opens as you scroll
-        shutterFrame();
 
         // Photo cards: picture moves slower than the card (parallax)
         tiles.forEach(function (t) {

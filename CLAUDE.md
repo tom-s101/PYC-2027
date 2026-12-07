@@ -166,12 +166,17 @@ text on top, pill buttons. Source of truth: `public/index.html` (the 2027 landin
   in the gallery first.
 - Logo: `public/img/pyc-logo.png` is a transparent-background version of
   `pyc-logo-white.png` (that file is a JPEG with a black box). Use the PNG on photos/dark UI.
-- Landing-page hero = **slat shutter** (vanilla rebuild of the 21st.dev "SlatShutterHero"):
-  `section.shutter` (270vh, 230vh on phones) with a sticky stage. The cover photo is cut into
-  12 horizontal slats (8 on phones). First load: slats flip shut top→bottom over the black
-  stage, then the logo/"Abide."/CTAs rise in. On scroll: slats rotateX open 15%→85% of the
-  section, revealing `prayer.jpg` + second headline ("Hundreds of voices. One Vine.").
-  Fully shut slats use transform:none (no seams). Reduced motion / no JS: static cover.
+- Landing-page hero = **SlatShutterHero**, a line-for-line plain-JS port of the 21st.dev React
+  component (motion/react) the developer supplied — the site is static HTML, so NOT React/shadcn/
+  Tailwind on purpose. `section.shutter` = 300svh (length 3) with a sticky stage; the cover photo
+  is cut into 8 VERTICAL slats that slide up/down alternately (±104%) and scaleX→0.82, opening
+  from the centre outwards (start 0.12 + order·0.16, end start+0.42, ease cubicBezier(.42,0,0,1));
+  scroll progress is spring-smoothed (stiffness 140, damping 30, mass 0.4); reveal image scales
+  1.18→1; shade 0.45→0.2; headline swaps at raw progress 0.42 (masked lines, exit 0.45s / enter
+  0.9s); caption bottom-right (desktop only) fades in 0.7→0.85. Words/photos are in the
+  `SHUTTER = {…}` block in index.html's script. Additions vs. the original: PYC logo above the
+  kicker and the Register / See-what-to-expect buttons under the headline. Reduced motion:
+  static reveal image + reveal headline (same as the original).
 - Landing-page motion (index.html, one rAF scroll loop, all off under prefers-reduced-motion): word-by-word light-up on `[data-words]`, tile photo parallax,
   video tilt-in (`[data-tilt]`, like the 2026 page), background zoom-out (`[data-zoom]`),
   fade-up reveals (`.rv`). Old 2026 wording restored: tagline, countdown label, exact
