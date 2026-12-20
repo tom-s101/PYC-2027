@@ -1,3 +1,4 @@
+const { isRateLimited } = require('./abuse-guard');
 const { createClient } = require('@supabase/supabase-js');
 const crypto = require('crypto');
 const { sendConfirmationEmail } = require('./email-helper');
@@ -47,7 +48,7 @@ const MAX_REGISTRANTS = 20;
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 const headers = {
-  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Origin': 'https://philippineyouthforchrist.org',
   'Access-Control-Allow-Headers': 'Content-Type',
   'Content-Type': 'application/json'
 };
@@ -190,8 +191,17 @@ exports.handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers, body: '' };
   if (event.httpMethod !== 'POST') return reply(405, { error: 'Method not allowed' });
 
+  // Slow down bursts from one address (a real person or church coordinator
+  // submits a handful at most; retries after a timeout are covered too).
+  if (isRateLimited(event, 'submit-reg', 8, 10 * 60 * 1000)) {
+    return reply(429, { error: 'Too many submissions from this connection. Please wait a few minutes and try again.' });
+  }
+
   let body;
   try { body = JSON.parse(event.body || '{}'); } catch (e) { return reply(400, { error: 'Invalid request.' }); }
+
+  // Spam trap: real people never see or fill the "website" field.
+  if (typeof body.website === 'string' && body.website.trim()) return reply(200, { success: true, registrants: [] });
 
   const now = Date.now();
   if (REGISTRATION_CLOSE_AT && now >= REGISTRATION_CLOSE_AT) {

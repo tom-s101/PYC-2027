@@ -1,3 +1,4 @@
+const { isRateLimited } = require('./abuse-guard');
 const { createClient } = require('@supabase/supabase-js');
 const SibApiV3Sdk = require('sib-api-v3-sdk');
 
@@ -19,7 +20,7 @@ const DAYS = { jun1: 'Tue June 1 (setup)', jun2: 'Wed June 2', jun3: 'Thu June 3
 const PH_REGIONS = ['Luzon', 'Visayas', 'Mindanao'];
 
 const headers = {
-  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Origin': 'https://philippineyouthforchrist.org',
   'Access-Control-Allow-Headers': 'Content-Type',
   'Content-Type': 'application/json'
 };
@@ -36,6 +37,10 @@ function normalizePyc(v) {
 exports.handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers, body: '' };
   if (event.httpMethod !== 'POST') return reply(405, { error: 'Method not allowed' });
+
+  if (isRateLimited(event, 'submit-volunteer', 5, 10 * 60 * 1000)) {
+    return reply(429, { error: 'Too many sign-ups from this connection. Please wait a few minutes and try again.' });
+  }
 
   let b;
   try { b = JSON.parse(event.body || '{}'); } catch (e) { return reply(400, { error: 'Invalid request.' }); }

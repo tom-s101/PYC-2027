@@ -85,7 +85,7 @@ function unauthorizedResponse(headers) {
   return {
     statusCode: 401,
     headers: headers || { 
-      'Access-Control-Allow-Origin': '*', 
+      'Access-Control-Allow-Origin': 'https://philippineyouthforchrist.org', 
       'Access-Control-Allow-Headers': 'Content-Type, Authorization',
       'Access-Control-Allow-Methods': 'GET, POST, OPTIONS'
     },

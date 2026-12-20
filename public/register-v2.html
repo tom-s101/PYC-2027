@@ -321,6 +321,8 @@
             <!-- ============ STEP 1: INFORMATION ============ -->
             <div class="step active" id="step1">
                 <h2 class="section-header">Choose Your Options</h2>
+                <!-- Spam trap: hidden from people, bots fill it in -->
+                <div aria-hidden="true" style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden;"><label>Website <input type="text" id="website" tabindex="-1" autocomplete="off"></label></div>
                 <div id="earlyBirdNote" class="alert alert-info"></div>
                 <div class="form-group">
                     <label>Meal Plan <span class="required">*</span></label>
@@ -1241,7 +1243,8 @@
                     reference: ref,
                     pricingType: formData.pricingType
                 },
-                imageBase64: proofData.dataUrl
+                imageBase64: proofData.dataUrl,
+                website: (document.getElementById('website') || {}).value || ''
             };
 
             fetch('/.netlify/functions/submit-registration-with-payment', {
