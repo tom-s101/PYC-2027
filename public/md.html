@@ -2338,8 +2338,13 @@ async function loadRegStats() {
         // Meal plans
         if (s.mealPlans) {
             h += '<h3 style="margin-top:24px;margin-bottom:12px;">Meal Plans</h3><div class="stats-grid">';
-            h += statCard('Full Meal', s.mealPlans.full);
-            h += statCard('Half Meal', s.mealPlans.half);
+            h += statCard('Vegan', s.mealPlans.vegan || 0);
+            h += statCard('Vegetarian', s.mealPlans.vegetarian || 0);
+            h += statCard('No Meal', s.mealPlans.none || 0);
+            if (s.mealPlans.full || s.mealPlans.half) {
+                h += statCard('Full Meal (2026)', s.mealPlans.full || 0);
+                h += statCard('Half Meal (2026)', s.mealPlans.half || 0);
+            }
             h += '</div>';
         }
 

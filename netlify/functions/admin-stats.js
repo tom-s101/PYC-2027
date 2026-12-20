@@ -88,6 +88,11 @@ exports.handler = async (event, context) => {
         '36+':   paid.filter(r => r.age === '36+').length
       },
       mealPlans: {
+        // 2027 meal plans
+        vegan: paid.filter(r => r.meal_plan === 'vegan').length,
+        vegetarian: paid.filter(r => r.meal_plan === 'vegetarian').length,
+        none: paid.filter(r => r.meal_plan === 'none').length,
+        // 2026 meal plans (kept so older rows still count)
         full: paid.filter(r => r.meal_plan === 'full').length,
         half: paid.filter(r => r.meal_plan === 'half').length
       },

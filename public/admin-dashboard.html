@@ -1996,13 +1996,26 @@
                 <h3 style="color: var(--secondary-gold); margin-top: 40px; margin-bottom: 20px;">Meal Plans</h3>
                 <div class="stats-grid">
                     <div class="stat-card">
-                        <div class="stat-label">Full Meal Plan</div>
+                        <div class="stat-label">Full Meal (Vegan)</div>
+                        <div class="stat-number">${stats.mealPlans.vegan || 0}</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Full Meal (Vegetarian)</div>
+                        <div class="stat-number">${stats.mealPlans.vegetarian || 0}</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">No Meal</div>
+                        <div class="stat-number">${stats.mealPlans.none || 0}</div>
+                    </div>
+                    ${(stats.mealPlans.full || stats.mealPlans.half) ? `
+                    <div class="stat-card">
+                        <div class="stat-label">Full Meal (2026)</div>
                         <div class="stat-number">${stats.mealPlans.full}</div>
                     </div>
                     <div class="stat-card">
-                        <div class="stat-label">Half Meal Plan</div>
+                        <div class="stat-label">Half Meal (2026)</div>
                         <div class="stat-number">${stats.mealPlans.half}</div>
-                    </div>
+                    </div>` : ''}
                 </div>
 
                 <h3 style="color: var(--secondary-gold); margin-top: 40px; margin-bottom: 20px;">T-Shirt Sizes</h3>
