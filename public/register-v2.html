@@ -678,6 +678,20 @@
         </div>
     </div>
 
+    <div class="modal-backdrop" id="statusModal">
+        <div class="modal-box">
+            <h3>Check my status</h3>
+            <p style="margin-bottom:10px;">Enter the email you registered with and your PYC number from the confirmation email.</p>
+            <input type="email" id="statusEmail" placeholder="Email" autocomplete="email" style="width:100%;margin-bottom:10px;">
+            <input type="text" id="statusPyc" placeholder="PYC number, e.g. 487" inputmode="numeric" style="width:100%;">
+            <p id="statusResult" style="margin-top:12px;"></p>
+            <div class="nav-row">
+                <button type="button" class="btn" id="statusClose">Close</button>
+                <button type="button" class="btn btn-primary" id="statusCheck">Check</button>
+            </div>
+        </div>
+    </div>
+
     <template id="memberTpl">
         <div class="member-block">
             <div class="member-head">
@@ -800,7 +814,27 @@
             document.getElementById('modal').classList.remove('show');
         });
         document.getElementById('statusLink').addEventListener('click', function() {
-            showModal('Check my status', 'Online status lookup is coming soon. For now, please contact us through our Facebook page.');
+            document.getElementById('statusResult').textContent = '';
+            document.getElementById('statusModal').classList.add('show');
+        });
+        document.getElementById('statusClose').addEventListener('click', function() {
+            document.getElementById('statusModal').classList.remove('show');
+        });
+        document.getElementById('statusCheck').addEventListener('click', function() {
+            var out = document.getElementById('statusResult');
+            var btn = this;
+            out.textContent = 'Checking…';
+            btn.disabled = true;
+            fetch('/.netlify/functions/check-status', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: document.getElementById('statusEmail').value, pycNumber: document.getElementById('statusPyc').value })
+            }).then(function(r) { return r.json(); }).then(function(d) {
+                if (d.found) out.textContent = 'Hi ' + d.firstName + ' (' + d.confirmationNumber + '): ' + d.status + '. ' + d.message;
+                else out.textContent = d.message || d.error || 'Something went wrong. Please try again.';
+            }).catch(function() {
+                out.textContent = 'Could not reach the server. Please try again.';
+            }).then(function() { btn.disabled = false; });
         });
 
         // ---- Option cards: highlight the checked one (JS instead of :has() for older iPads) ----

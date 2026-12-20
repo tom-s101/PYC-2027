@@ -1,0 +1,45 @@
+# PYC 2027 launch checklist
+
+Branch: `claude/pyc-2027-launch-fixes`. Nothing on this branch is live until it is merged.
+Every step below can be done from an iPad (Netlify and Supabase dashboards in Safari).
+
+## 0. Before anything
+- [ ] Netlify: update the card on the account so the sites are no longer suspended (Netlify mail of Dec 13, 2026).
+
+## 1. Close the database (no deploy needed)
+- [ ] Supabase → SQL editor → run `sql/01-lock-down-database-rules.sql`.
+- [ ] Open the live admin dashboard and md.html: registrations still load (the functions use the service key).
+- If anything breaks: run `sql/01-undo-lock-down-database-rules.sql`.
+
+## 2. Tables the new features need
+- [ ] Run `sql/03-meal-redemptions.sql` (meal QR page).
+- [ ] Run `add-volunteer-applications-table.sql` (volunteer sign-up page).
+
+## 3. Deploy preview test (register-v2 end to end)
+Open the branch's deploy preview on Netlify, then on a phone:
+- [ ] `/register` opens the 2027 form (not the old 2026 one).
+- [ ] Single registration, adult, vegan, GCash: confirmation email arrives, Telegram alert arrives, PYC number assigned.
+- [ ] Group of 3 with one minor (waiver step shows), vegetarian + no meal, bank transfer.
+- [ ] Tap Submit twice quickly: only one registration is saved.
+- [ ] "Check my status" in the top bar with the email + PYC number from the test.
+- [ ] Admin dashboard: log in, see the test registrants, screenshots open, meal stats show Vegan / Vegetarian / No Meal.
+- [ ] Approve one test payment: approval email shows the QR code.
+- [ ] Without logging in, open `/.netlify/functions/admin-list-all` in a private tab: it must say Unauthorized.
+- [ ] `/checkin`: log in, tap "Scan QR code", scan the QR from the approval email, check in.
+- [ ] `/meal`: log in, pick a meal, scan the same QR → green SERVE; scan again → red "Already had this meal".
+- [ ] Reject one test payment, use the resubmit link, approve the resubmission.
+- [ ] Delete the test registrations from the dashboard afterwards.
+
+## 4. Go live
+- [ ] Merge the branch (production deploy).
+- [ ] After the deploy finishes, run `sql/02-make-screenshots-private.sql`.
+- [ ] Re-check that screenshots still open in the admin dashboard, md.html and ar.html.
+- [ ] Use resend-emails for anyone approved before the QR code existed.
+
+## Still waiting on decisions
+- Meal slots for June 2–6 (placeholder list in `netlify/functions/meal-redeem.js`).
+- Registration close date for 2027 (`REGISTRATION_CLOSE_AT` in `submit-registration-with-payment.js`, now none).
+- Accommodation / tents at SMX Davao (2026 halls don't apply).
+- Payment receivers for 2027 (GCash A–D, BDO, BPI).
+- Real officers and volunteers for `/about` (`public/team-data.js` still has samples).
+- 2027 minor waiver PDF (`public/PYC_2026_Minor_Waiver.pdf` is the 2026 one).
