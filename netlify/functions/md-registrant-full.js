@@ -255,3 +255,6 @@ async function getFullDetails(supabase, headers, registrationId) {
     })
   };
 }
+
+// Turn payment-screenshot addresses into short-lived signed links (private bucket).
+exports.handler = require('./proof-url-helper').withSignedProofUrls(exports.handler);

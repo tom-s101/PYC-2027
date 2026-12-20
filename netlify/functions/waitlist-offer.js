@@ -148,3 +148,6 @@ async function sendOfferEmail(entry, paymentLink, paymentAccount) {
     throw new Error('Brevo error: ' + err);
   }
 }
+
+// Turn payment-screenshot addresses into short-lived signed links (private bucket).
+exports.handler = require('./proof-url-helper').withSignedProofUrls(exports.handler);
