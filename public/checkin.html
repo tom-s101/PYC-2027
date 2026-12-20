@@ -543,6 +543,7 @@
                         <p style="margin-top:8px;color:rgba(245,245,245,0.5);font-size:0.82rem;">Just type the number — e.g. <strong style="color:#c9b897;">487</strong> finds PYC-0487.</p>
                     </div>
                     <button class="btn" onclick="searchByConfirmation()" style="margin-top: 15px;">Search by Confirmation</button>
+                    <button class="btn" type="button" onclick="scanNameTag()" style="margin-top: 10px; background: rgba(201, 184, 151,0.15); color: #c9b897; border: 1px solid rgba(201, 184, 151,0.4);">📷 Scan QR code</button>
                 </div>
 
                 <p style="margin-top: 15px; color: rgba(245, 245, 245, 0.6); font-size: 0.9rem;">
@@ -568,6 +569,7 @@
         </div>
     </div>
 
+    <script src="/qr-scanner.js"></script>
     <script>
         let sessionToken = null;
         let currentUsername = null;
@@ -744,6 +746,19 @@
             }
 
             await performSearch(pyc, 'confirmation');
+        }
+
+        // Scan the QR on the approval email or name tag, then search that PYC number.
+        // The scanner fills the same box a volunteer would type into, so the result
+        // and the Check In button work exactly as for a typed search.
+        function scanNameTag() {
+            PYCScanner.open({
+                title: 'Scan the PYC QR code',
+                onCode: function (code) {
+                    document.getElementById('confirmationNumber').value = code.replace('PYC-', '');
+                    searchByConfirmation();
+                }
+            });
         }
 
         // Perform Search
