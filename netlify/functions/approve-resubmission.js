@@ -1,3 +1,4 @@
+const { requireAdmin } = require('./admin-auth-helper');
 const { createClient } = require('@supabase/supabase-js');
 const SibApiV3Sdk = require('sib-api-v3-sdk');
 
@@ -82,6 +83,11 @@ async function assignPycToRegistration(supabase, registrationId) {
 }
 
 exports.handler = async (event, context) => {
+  // Admin login required: reject calls without a valid admin session token.
+  if (event.httpMethod !== 'OPTIONS') {
+    const denied = await requireAdmin(event);
+    if (denied) return denied;
+  }
   // Add CORS headers
   const headers = {
     'Access-Control-Allow-Origin': '*',

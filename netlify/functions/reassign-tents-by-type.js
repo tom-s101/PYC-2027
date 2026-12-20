@@ -1,3 +1,4 @@
+const { requireAdmin } = require('./admin-auth-helper');
 const { createClient } = require('@supabase/supabase-js');
 
 // Reassign ALL active tent reservations to cluster by tent_group_type.
@@ -11,6 +12,11 @@ const TOTAL_CANOPIES = 10;
 const TENTS_PER_CANOPY = 40;
 
 exports.handler = async (event) => {
+  // Admin login required: reject calls without a valid admin session token.
+  if (event.httpMethod !== 'OPTIONS') {
+    const denied = await requireAdmin(event);
+    if (denied) return denied;
+  }
   const headers = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',

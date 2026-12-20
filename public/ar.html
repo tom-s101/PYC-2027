@@ -1,6 +1,28 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>
+/* Admin login: attach this page's session token to every call to our Netlify
+   functions, so the server can check it. Added Dec 2026 with the endpoint login checks. */
+(function () {
+  var TOKEN_KEY = 'accomm_session_token';
+  var origFetch = window.fetch;
+  window.fetch = function (input, init) {
+    try {
+      var url = typeof input === 'string' ? input : (input && input.url) || '';
+      var token = localStorage.getItem(TOKEN_KEY);
+      if (token && url.indexOf('/.netlify/functions/') !== -1) {
+        init = init || {};
+        var h = new Headers(init.headers || (typeof input !== 'string' && input.headers) || {});
+        if (!h.has('Authorization')) h.set('Authorization', 'Bearer ' + token);
+        init.headers = h;
+      }
+    } catch (e) { /* never block a request because of this helper */ }
+    return origFetch.call(this, input, init);
+  };
+})();
+</script>
+
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Accommodation Management - PYC 2027</title>

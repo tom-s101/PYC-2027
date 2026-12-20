@@ -1,9 +1,15 @@
+const { requireAdmin } = require('./admin-auth-helper');
 const { createClient } = require('@supabase/supabase-js');
 
 const VALID_TYPES = ['girls_dorm', 'boys_dorm', 'camping'];
 const VALID_ACTIONS = ['cancel', 'change_type'];
 
 exports.handler = async (event, context) => {
+  // Admin login required: reject calls without a valid admin session token.
+  if (event.httpMethod !== 'OPTIONS') {
+    const denied = await requireAdmin(event);
+    if (denied) return denied;
+  }
   const headers = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Headers': 'Content-Type',

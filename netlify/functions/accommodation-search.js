@@ -1,3 +1,4 @@
+const { validateAdminSession, extractSessionToken } = require('./admin-auth-helper');
 const { createClient } = require('@supabase/supabase-js');
 
 exports.handler = async (event, context) => {
@@ -29,6 +30,22 @@ exports.handler = async (event, context) => {
 
     const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_KEY);
     let results;
+
+    // Without an admin session, only the public resubmit page may use this:
+    // an exact reservation ID lookup that returns just the fields that page shows.
+    const session = await validateAdminSession(extractSessionToken(event));
+    if (!session.valid) {
+      const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      if (searchType !== 'id' || !UUID_RE.test(query)) {
+        return { statusCode: 401, headers, body: JSON.stringify({ error: 'Unauthorized. Valid admin session required.' }) };
+      }
+      const { data } = await supabase
+        .from('accommodation_reservations')
+        .select('id, registrant_name, registrant_email, accommodation_type, spots_requested, total_amount, payment_account')
+        .eq('id', query)
+        .limit(1);
+      return { statusCode: 200, headers, body: JSON.stringify({ success: true, results: data || [] }) };
+    }
 
     if (searchType === 'email') {
       const { data } = await supabase

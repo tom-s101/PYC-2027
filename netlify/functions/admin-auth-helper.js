@@ -93,4 +93,15 @@ function unauthorizedResponse(headers) {
   };
 }
 
-module.exports = { validateAdminSession, extractSessionToken, unauthorizedResponse };
+/**
+ * One-line guard for admin-only functions.
+ * Returns null when the request carries a valid admin session,
+ * or a ready-made 401 response when it doesn't.
+ *   const denied = await requireAdmin(event); if (denied) return denied;
+ */
+async function requireAdmin(event, headers) {
+  const session = await validateAdminSession(extractSessionToken(event));
+  return session.valid ? null : unauthorizedResponse(headers);
+}
+
+module.exports = { validateAdminSession, extractSessionToken, unauthorizedResponse, requireAdmin };

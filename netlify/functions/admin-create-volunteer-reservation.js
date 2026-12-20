@@ -1,3 +1,4 @@
+const { requireAdmin } = require('./admin-auth-helper');
 const { createClient } = require('@supabase/supabase-js');
 
 // Admin tool: create accommodation reservations for volunteers (or any admin-added
@@ -37,6 +38,11 @@ function sanitize(s, max) {
 }
 
 exports.handler = async (event) => {
+  // Admin login required: reject calls without a valid admin session token.
+  if (event.httpMethod !== 'OPTIONS') {
+    const denied = await requireAdmin(event);
+    if (denied) return denied;
+  }
   const headers = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',

@@ -168,7 +168,7 @@
         async function loadWaitlistEntry() {
             if (!waitlistId) { showAlert('No waitlist ID provided.','error'); return; }
             try {
-                const res = await fetch(`/.netlify/functions/waitlist-list?filter=notified`);
+                const res = await fetch(`/.netlify/functions/waitlist-list?filter=notified&id=${encodeURIComponent(waitlistId)}`);
                 const result = await res.json();
                 if (!result.success) { showAlert('Failed to load entry.','error'); return; }
                 const entry = (result.waitlist||[]).find(w=>w.id===waitlistId);
