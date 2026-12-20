@@ -44,7 +44,7 @@
         '<video playsinline muted style="width:100%;height:100%;object-fit:cover;"></video>' +
         '<div style="position:absolute;inset:15%;border:3px solid rgba(201,184,151,0.9);border-radius:12px;pointer-events:none;"></div>' +
       '</div>' +
-      '<div data-msg style="color:#f5f5f5;margin-top:12px;min-height:1.4em;text-align:center;font-size:0.95rem;">Starting camera…</div>' +
+      '<div data-msg style="white-space:pre-line;color:#f5f5f5;margin-top:12px;min-height:1.4em;text-align:center;font-size:0.95rem;">Starting camera…</div>' +
       '<button type="button" data-close style="margin-top:14px;min-height:50px;padding:12px 28px;border-radius:10px;border:1px solid rgba(201,184,151,0.5);background:rgba(201,184,151,0.15);color:#c9b897;font-weight:700;font-size:1rem;cursor:pointer;">Close</button>';
     o.firstChild.textContent = title || 'Scan QR code';
     document.body.appendChild(o);
@@ -138,5 +138,14 @@
     }
   }
 
-  window.PYCScanner = { open: open, close: close, normalize: normalize };
+  /** Show a line under the camera, e.g. the result of the last scan. */
+  function message(text, color, big) {
+    if (!state) return;
+    setMsg(text, color);
+    var el = state.overlay.querySelector('[data-msg]');
+    el.style.fontSize = big ? '1.35rem' : '0.95rem';
+    el.style.fontWeight = big ? '800' : '400';
+  }
+
+  window.PYCScanner = { open: open, close: close, normalize: normalize, message: message, isOpen: function () { return !!state; } };
 })();
