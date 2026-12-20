@@ -1,5 +1,7 @@
 # Clean URLs - remove .html extension
-/register    /register.html    200
+# 2027 switch-over: /register opens the new form. The 2026 form is still at
+# /register.html, where its own server gate keeps it closed to the public.
+/register    /register-v2.html    200
 /payment     /payment.html     200
 /success     /success.html     200
 /checkin     /checkin.html      200
