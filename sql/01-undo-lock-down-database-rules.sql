@@ -13,6 +13,4 @@ ALTER TABLE public.roommate_requests          DISABLE ROW LEVEL SECURITY;
 ALTER TABLE public.tent_reservations          DISABLE ROW LEVEL SECURITY;
 ALTER TABLE public.visitor_analytics          DISABLE ROW LEVEL SECURITY;
 ALTER VIEW public.accommodation_availability RESET (security_invoker);
-CREATE POLICY "Service role can upload w1pnpy_0" ON storage.objects
-  FOR INSERT TO public WITH CHECK (bucket_id = 'payment-proofs');
 COMMIT;

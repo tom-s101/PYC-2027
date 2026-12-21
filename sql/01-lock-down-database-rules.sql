@@ -3,6 +3,11 @@
 -- every Netlify function uses the service key, which these rules don't apply to,
 -- and no web page talks to the database directly (checked Dec 2026).
 -- Undo with 01-undo-lock-down-database-rules.sql.
+--
+-- BEFORE RUNNING: a Google Apps Script reads /rest/v1/registrations every few
+-- minutes with the PUBLIC (publishable) key (seen in Supabase logs, Dec 2026).
+-- After this file runs it would get zero rows. Switch that script to the secret
+-- key first, or it stops working.
 
 BEGIN;
 
@@ -23,7 +28,6 @@ ALTER TABLE public.visitor_analytics          ENABLE ROW LEVEL SECURITY;
 -- The availability view ran with its creator's rights, skipping the rules above.
 ALTER VIEW public.accommodation_availability SET (security_invoker = true);
 
--- Screenshot folder: nobody but the server may add files.
-DROP POLICY IF EXISTS "Service role can upload w1pnpy_0" ON storage.objects;
+-- Storage is not touched here; see 02-make-screenshots-private.sql.
 
 COMMIT;
