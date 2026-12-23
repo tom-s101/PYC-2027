@@ -1,70 +1,19 @@
 /* ============================================================================
    PYC TEAM — edit THIS file to update the people shown on:
-     • the About page (/about): all officers and all volunteers
+     • the About page (/about): all volunteers
      • the homepage "Serve with us" section: volunteers marked featured: true
 
    For each person:
      name   — full name
-     role   — officer position (officers) / team (volunteers)
+     role   — the team they serve on
      photo  — upload a square-ish photo to public/img/team/ and write its path,
               e.g. '/img/team/daniel.jpg'. Leave '' to show their initials instead.
      bio    — 1–3 short sentences
 
    The entries below are sample content to show the layout — replace them with
-   your real officers and volunteers before announcing the page.
+   your real volunteers before announcing the page.
    ========================================================================== */
 window.PYC_TEAM = {
-    officers: [
-        {
-            name: 'Daniel Reyes',
-            role: 'President',
-            photo: '',
-            bio: 'Daniel has served with PYC since his first conference as a delegate. He leads the officer team and carries a burden for seeing young people grow into lifelong disciples of Jesus.'
-        },
-        {
-            name: 'Andrea Villanueva',
-            role: 'Vice President',
-            photo: '',
-            bio: 'Andrea coordinates the ministry teams and makes sure every part of the conference works together. She loves youth ministry, small-group Bible studies, and early-morning prayer walks.'
-        },
-        {
-            name: 'Mikaela Santos',
-            role: 'Secretary',
-            photo: '',
-            bio: 'Mikaela keeps the records, minutes, and communication of the board in order. Outside PYC she teaches the youth Sabbath School class in her home church.'
-        },
-        {
-            name: 'Joshua Bautista',
-            role: 'Treasurer',
-            photo: '',
-            bio: 'Joshua oversees the budget and the stewardship of every peso entrusted to PYC. He believes faithfulness in small things is part of serving God well.'
-        },
-        {
-            name: 'Rachel Mendoza',
-            role: 'Program Director',
-            photo: '',
-            bio: 'Rachel plans the conference program, from the main sessions to the seminars and Sabbath services. She wants every delegate to leave with a deeper walk with Christ.'
-        },
-        {
-            name: 'Paolo Ramos',
-            role: 'Registration & Hospitality Coordinator',
-            photo: '',
-            bio: 'Paolo leads registration, check-in, and accommodations, so every delegate feels welcome from the moment they arrive. He is known for remembering everyone&rsquo;s name.'
-        },
-        {
-            name: 'Nathan Cruz',
-            role: 'Media & Communications Director',
-            photo: '',
-            bio: 'Nathan leads the media team behind the photos, videos, and livestreams of PYC. He uses his craft to tell the stories of what God is doing among young people.'
-        },
-        {
-            name: 'Abigail Torres',
-            role: 'Music & Worship Director',
-            photo: '',
-            bio: 'Abigail leads the worship team and the music of every session. She loves hymns old and new, and helping hundreds of voices sing as one.'
-        }
-    ],
-
     volunteers: [
         { name: 'Carlo Aquino',   role: 'Media Team',         photo: '', featured: true,  bio: 'Behind the camera for every session, capturing the moments delegates remember.' },
         { name: 'Hannah Flores',  role: 'Registration Team',  photo: '', featured: true,  bio: 'The first smile at the check-in desk, making sure no one waits long.' },
