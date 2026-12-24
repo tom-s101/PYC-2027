@@ -164,8 +164,9 @@ text on top, pill buttons. Source of truth: `public/index.html` (the 2027 landin
   scroll=prayer) · everything else on the landing page comes from `public/img/landing/`:
   tiles=friends, everyone-belongs, singers, panel (tile words sit at the bottom so they stay
   off faces) · quote bg=kneeling-prayer · closing bg=arrivals · gallery carousel=the other nine.
-  The landing photos were picked by the developer in Dec 2026. They are 2576px at q95 like the
-  rest, cropped to leave out the media team's corner mark. The older photos are still used on
+  The landing photos were picked by the developer in Dec 2026. The developer chose lighter
+  copies for these 15 (1500 to 2000px, q80) for phone data; the full-size set (2576px, q95) is in
+  commit 6315eba if they want to switch back. Cropped to leave out the media team's corner mark. The older photos are still used on
   other pages (about, emails, share images), so don't delete them.
 - Logo: `public/img/pyc-logo.png` is a transparent-background version of
   `pyc-logo-white.png` (that file is a JPEG with a black box). Use the PNG on photos/dark UI.
