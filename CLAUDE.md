@@ -161,9 +161,12 @@ text on top, pill buttons. Source of truth: `public/index.html` (the 2027 landin
   small mobile copies — the developer wants full-res photos on every device. Netlify image
   compression is off in `netlify.toml` for the same reason.
   Placement (no repeats in feature spots): hero = slat-shutter (cover=meals-team, reveal on
-  scroll=prayer) · tiles=community, delegates, sabbath, session · quote bg=notes · closing
-  bg=media-team · gallery carousel = full album (all of the above + worship). New photos go
-  in the gallery first.
+  scroll=prayer) · everything else on the landing page comes from `public/img/landing/`:
+  tiles=friends, everyone-belongs, singers, panel (tile words sit at the bottom so they stay
+  off faces) · quote bg=kneeling-prayer · closing bg=arrivals · gallery carousel=the other nine.
+  The landing photos were picked by the developer in Dec 2026. They are 2576px at q95 like the
+  rest, cropped to leave out the media team's corner mark. The older photos are still used on
+  other pages (about, emails, share images), so don't delete them.
 - Logo: `public/img/pyc-logo.png` is a transparent-background version of
   `pyc-logo-white.png` (that file is a JPEG with a black box). Use the PNG on photos/dark UI.
 - Landing-page hero = **SlatShutterHero**, a line-for-line plain-JS port of the 21st.dev React
