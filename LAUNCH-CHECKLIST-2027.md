@@ -48,5 +48,7 @@ Open the branch's deploy preview on Netlify, then on a phone:
 - Accommodation / tents at SMX Davao (2026 halls don't apply).
 - Payment receivers for 2027 (GCash A–D, BDO, BPI).
 - Real officers and volunteers for `/about` (`public/team-data.js` still has samples).
-- Four policy files that the forms and footer link to but that don't exist: `public/code-of-conduct.pdf`, `data-privacy.pdf`, `refund-policy.pdf`, `terms-of-service.pdf`. People tick a box accepting them, so add these before opening registration.
+- `public/data-privacy.pdf`: linked from the forms and footer but no 2026 text was found, so the link doesn't open yet.
+- Refund wording: `terms-of-service.pdf` says the fee is refundable until registration ends, `refund-policy.pdf` says no refunds. Both keep the 2026 wording; decide which one holds.
+- `code-of-conduct.pdf` uses the January 2026 draft wording; confirm it before opening registration.
 - 2027 minor waiver PDF (`public/PYC_2026_Minor_Waiver.pdf` is the 2026 one).
