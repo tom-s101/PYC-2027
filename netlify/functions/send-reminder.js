@@ -297,7 +297,7 @@ async function sendReminderEmail(apiInstance, registration) {
     <img src="https://philippineyouthforchrist.org/img/worship.jpg" alt="PYC 2027 - Abide" class="banner-image">
     <div class="header">
       <h1>PYC 2027 REMINDER</h1>
-      <p>June 2-6 • SMX Convention Center, Davao City</p>
+      <p>June 2-6 • Location TBA</p>
     </div>
     
     <div class="content">
@@ -369,7 +369,7 @@ async function sendReminderEmail(apiInstance, registration) {
       <div style="background: #e8f5e9; border-left: 4px solid #27ae60; padding: 20px; margin: 20px 0; border-radius: 4px;">
         <h3 style="color: #1a2332; margin-top: 0;">Event Details</h3>
         <p style="margin: 5px 0;"><strong>When:</strong> June 2-6, 2027</p>
-        <p style="margin: 5px 0;"><strong>Where:</strong> SMX Convention Center, Davao City, Philippines</p>
+        <p style="margin: 5px 0;"><strong>Where:</strong> Location TBA</p>
         <p style="margin: 5px 0;"><strong>Theme:</strong> "Abide" (John 15:4)</p>
         <p style="margin: 15px 0 5px; font-style: italic; color: #666;">
           "Now to him who is able to do immeasurably more than all we ask or imagine..."
@@ -387,7 +387,7 @@ async function sendReminderEmail(apiInstance, registration) {
 
     <div class="footer">
       <p><strong>Philippine Youth for Christ</strong></p>
-      <p>June 2-6, 2027 | SMX Convention Center, Davao City, Philippines</p>
+      <p>June 2-6, 2027 | Location TBA</p>
       <p style="font-size: 14px; margin: 15px 0;">If you have any questions, please reach out to us through our social media accounts:</p>
       <div class="social-links">
         <a href="https://www.facebook.com/share/1D9PJw6wkq/?mibextid=wwXIfr" style="display: inline-block; margin: 5px 10px;">

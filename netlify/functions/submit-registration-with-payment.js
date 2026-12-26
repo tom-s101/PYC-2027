@@ -1,6 +1,7 @@
 const { isRateLimited } = require('./abuse-guard');
 const { createClient } = require('@supabase/supabase-js');
 const crypto = require('crypto');
+const REGISTRATION = require('../../public/registration-switch');
 const { sendConfirmationEmail } = require('./email-helper');
 
 // ============================================================================
@@ -203,6 +204,10 @@ exports.handler = async (event) => {
 
   // Spam trap: real people never see or fill the "website" field.
   if (typeof body.website === 'string' && body.website.trim()) return reply(200, { success: true, registrants: [] });
+
+  if (!REGISTRATION.open) {
+    return reply(403, { error: 'Registration opens soon. Prices are still to be announced.', registrationNotOpen: true });
+  }
 
   const now = Date.now();
   if (REGISTRATION_CLOSE_AT && now >= REGISTRATION_CLOSE_AT) {

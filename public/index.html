@@ -4,12 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>PYC 2027: Abide — Philippine Youth for Christ</title>
-    <meta name="description" content="PYC 2027: Abide. June 2–6, 2027 at SMX Convention Center Davao, Mindanao. &ldquo;Abide in me, and I in you.&rdquo; — John 15:4">
+    <meta name="description" content="PYC 2027: Abide. June 2–6, 2027. Location TBA. &ldquo;Abide in me, and I in you.&rdquo; — John 15:4">
     <meta name="theme-color" content="#000000">
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <meta property="og:title" content="PYC 2027: Abide">
-    <meta property="og:description" content="June 2–6, 2027 · SMX Convention Center Davao, Mindanao. &ldquo;Abide in me, and I in you.&rdquo; — John 15:4">
+    <meta property="og:description" content="June 2–6, 2027 · Location TBA. &ldquo;Abide in me, and I in you.&rdquo; — John 15:4">
     <meta property="og:image" content="https://philippineyouthforchrist.org/img/worship.jpg">
     <meta property="og:type" content="website">
     <meta name="twitter:card" content="summary_large_image">
@@ -270,19 +270,10 @@
         .video-frame { transform-origin: 50% 0; will-change: transform; }
         .quote img, .final img { will-change: transform; }
 
-        /* ---------- Serve with us (volunteers) ---------- */
+        /* ---------- Serve with us ---------- */
         .serve { background: var(--bg-soft); padding: 120px 0; }
         .serve h2 { font-size: clamp(2rem, 4.4vw, 3.4rem); font-weight: 700; letter-spacing: -0.035em; line-height: 1.06; }
         .serve .lead { margin-top: 12px; color: var(--text-dim); font-size: 1.2rem; max-width: 44ch; }
-        .vol-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-top: 52px; }
-        .vol-card { background: #161617; border-radius: 22px; padding: 28px 22px 26px; text-align: center; }
-        .vol-card .avatar { width: 96px; height: 96px; border-radius: 50%; overflow: hidden; margin: 0 auto 14px; }
-        .vol-card .avatar img { width: 100%; height: 100%; object-fit: cover; }
-        .vol-card .avatar.mono { display: flex; align-items: center; justify-content: center; background: linear-gradient(160deg, #9d9da3 0%, #6d6d73 100%); color: #fff; font-size: 2rem; font-weight: 600; letter-spacing: 0.02em; }
-        .vol-card .person-name { font-size: 1.1rem; font-weight: 700; letter-spacing: -0.02em; }
-        .vol-card .person-role { margin-top: 3px; font-size: 0.85rem; font-weight: 600; color: var(--accent); }
-        .vol-card .person-bio { margin-top: 10px; font-size: 0.9rem; line-height: 1.5; color: var(--text-dim); }
-        .about-more { margin-top: 44px; }
 
         /* ---------- Reveal ---------- */
         .rv { opacity: 0; transform: translateY(28px); transition: opacity 1s cubic-bezier(.2,.7,.2,1), transform 1s cubic-bezier(.2,.7,.2,1); }
@@ -305,10 +296,6 @@
             .quote { padding: 110px 0; }
             .quote::after { background: rgba(0,0,0,0.78); }
             .serve { padding: 90px 0; }
-            .vol-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
-            .vol-card { padding: 22px 14px; }
-            .vol-card .avatar { width: 76px; height: 76px; }
-            .vol-card .avatar.mono { font-size: 1.6rem; }
             .pill { font-size: 1rem; }
         }
         @media (max-width: 520px) {
@@ -336,6 +323,7 @@
      EVERYTHING EDITABLE ABOUT THE 2027 EVENT LIVES IN THIS BLOCK.
      Empty values show "To be announced" and hide the countdown.
      ============================================================ -->
+<script src="/registration-switch.js"></script>
 <script>
     var PYC = {
         year: '2027',
@@ -344,10 +332,11 @@
         verseRef: 'John 15:4',     // KJV
         heroLine: 'Abide in me, and I in you.',   // short line shown under the hero title
         dates: 'June 2–6, 2027',
-        venue: 'SMX Convention Center Davao',
-        venueSub: 'Davao City, Mindanao',
+        venue: 'TBA',
+        venueSub: 'We’ll announce the location here.',
         startsAt: '2027-06-02T18:00:00+08:00',   // 6:00 PM Philippine Time — drives the countdown
         registerUrl: '/register-v2',
+        // The two lines below show only when registration-switch.js says open.
         earlyBirdUntil: 'April 15, 2027',
         priceFrom: '₱750'
     };
@@ -380,7 +369,7 @@
             <div class="shutter-copy">
                 <div class="copy-main">
                     <img class="shutter-logo" src="/img/pyc-logo.png" alt="Philippine Youth for Christ logo">
-                    <p class="shutter-kicker" id="shutterKicker">PYC 2027 · June 2–6 · SMX Convention Center Davao</p>
+                    <p class="shutter-kicker" id="shutterKicker">PYC 2027 · June 2–6 · Location TBA</p>
                     <h1 class="shutter-title" id="shutterTitle"><span class="line"><span class="line-in">Abide in me,</span></span><span class="line"><span class="line-in">and I in you.</span></span></h1>
                     <div class="cta-row">
                         <a class="pill" href="/register-v2" data-register>Register now</a>
@@ -453,8 +442,8 @@
                 </div>
                 <div class="fact">
                     <div class="k">Registration</div>
-                    <div class="v">From <span data-cfg="priceFrom">₱750</span></div>
-                    <div class="s">Early bird pricing until <span data-cfg="earlyBirdUntil">April 15, 2027</span>.</div>
+                    <div class="v" data-cfg="price">Prices TBA</div>
+                    <div class="s" data-cfg="priceSub">Registration opens soon.</div>
                 </div>
             </div>
             <div class="cta-row" style="margin-top:44px;">
@@ -528,19 +517,16 @@
                     <p>PYC seeks to galvanize young people towards radical commitment to Christ and to mobilize youth and young adults to be fully committed to the distinctive message and mission of the Adventist church towards the proclamation of the Three Angels&rsquo; Messages.</p>
                 </div>
             </div>
-            <p class="about-more rv"><a class="linkarrow" href="/about" style="color:#946414;">Meet our volunteers</a></p>
         </div>
     </section>
 
-    <!-- Serve with us: featured volunteers from team-data.js -->
+    <!-- Serve with us -->
     <section class="serve" id="serve">
         <div class="wrap">
             <h2 class="rv">Serve with us.</h2>
             <p class="lead rv">PYC is made possible by young people who give their time and gifts. Join the volunteer team for PYC <span data-cfg="year">2027</span>.</p>
-            <div class="vol-grid" id="volGrid"></div>
             <div class="cta-row rv" style="margin-top:44px;">
                 <a class="pill" href="/volunteer">Volunteer at PYC 2027</a>
-                <a class="linkarrow" href="/about#volunteers">Meet the team</a>
             </div>
         </div>
     </section>
@@ -559,7 +545,7 @@
     <section class="final">
         <img src="/img/landing/arrivals.jpg" alt="" loading="lazy" data-zoom style="object-position:28% 40%">
         <div class="wrap">
-            <h2 class="rv">See you in Davao!</h2>
+            <h2 class="rv">See you at PYC 2027!</h2>
             <p class="rv d1">PYC <span data-cfg="year">2027</span> is coming. Join us in seeking to know more about our Saviour.</p>
             <div class="cta-row rv d2">
                 <a class="pill" href="/register-v2" data-register>Register now</a>
@@ -601,20 +587,26 @@
     </div>
 </footer>
 
-<script src="/team-data.js"></script>
 <script>
 (function () {
     // ---- Fill event details from PYC config ----
     function set(key, text) {
         document.querySelectorAll('[data-cfg="' + key + '"]').forEach(function (el) { el.textContent = text; });
     }
-    ['year', 'priceFrom', 'earlyBirdUntil'].forEach(function (k) { if (PYC[k]) set(k, PYC[k]); });
+    if (PYC.year) set('year', PYC.year);
+    // Prices and the register buttons follow registration-switch.js.
+    if (PYC_REGISTRATION.open) {
+        set('price', 'From ' + PYC.priceFrom);
+        set('priceSub', 'Early bird pricing until ' + PYC.earlyBirdUntil + '.');
+    } else {
+        document.querySelectorAll('.pill[data-register]:not(.sm)').forEach(function (a) { a.textContent = 'Registration opens soon'; });
+    }
     if (PYC.theme) { set('theme', PYC.theme + '.'); set('heroTitle', PYC.theme + '.'); }
     if (PYC.heroLine) set('heroSub', '\u201C' + PYC.heroLine + '\u201D' + (PYC.verseRef ? ' \u2014\u00A0' + PYC.verseRef.replace(/ /g, '\u00A0') : ''));
     if (PYC.dates) set('dates', PYC.dates);
     if (PYC.venue) set('venue', PYC.venue);
     if (PYC.venueSub) set('venueSub', PYC.venueSub);
-    var meta = [PYC.dates, PYC.venue].filter(Boolean).join(' · ');
+    var meta = [PYC.dates, PYC.venue === 'TBA' ? 'Location TBA' : PYC.venue].filter(Boolean).join(' · ');
     if (meta) set('heroMeta', meta);
     if (PYC.verse) {
         var q = document.querySelector('[data-verse]');
@@ -627,13 +619,6 @@
         q.hidden = false;
     }
     document.querySelectorAll('[data-register]').forEach(function (a) { a.setAttribute('href', PYC.registerUrl); });
-
-    // ---- Featured volunteers (edit public/team-data.js) ----
-    if (window.PYC_TEAM && window.PYC_TEAM_RENDER) {
-        var featured = (PYC_TEAM.volunteers || []).filter(function (v) { return v.featured; }).slice(0, 4);
-        PYC_TEAM_RENDER.render(document.getElementById('volGrid'), featured, { cardClass: 'vol-card rv', avatarClass: 'avatar' });
-    }
-    if (!document.querySelector('#volGrid .vol-card')) document.getElementById('volGrid').style.display = 'none';
 
     // ---- Countdown (only when a start time is configured) ----
     if (PYC.startsAt) {
@@ -689,7 +674,7 @@
     var SHUTTER = {
         coverSrc: '/img/meals-team.jpg',
         revealSrc: '/img/prayer.jpg',
-        kicker: 'PYC 2027 · June 2–6 · SMX Convention Center Davao',
+        kicker: 'PYC 2027 · June 2–6 · Location TBA',
         coverTitle: ['Abide in me,', 'and I in you.'],
         revealTitle: ['Hundreds of voices.', 'One Vine.'],
         caption: 'Five days of worship, the Word, and a generation that shows up for each other.',

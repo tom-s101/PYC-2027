@@ -1,3 +1,4 @@
+const REGISTRATION = require('../../public/registration-switch');
 const { createClient } = require('@supabase/supabase-js');
 const crypto = require('crypto');
 function uuidv4() { return crypto.randomUUID(); }
@@ -17,7 +18,7 @@ exports.handler = async (event, context) => {
     // nothing — the gate is fully server-side.
     const REGISTRATION_CLOSE_AT = Date.UTC(2026, 4, 20, 15, 59, 59); // May 20 15:59 UTC = May 20 23:59 PHT
     const nowMs = Date.now();
-    if (nowMs >= REGISTRATION_CLOSE_AT) {
+    if (nowMs >= REGISTRATION_CLOSE_AT || !REGISTRATION.open) {
       const providedToken = (data.adminBypassToken || '').toString();
       const expectedToken = process.env.ADMIN_REG_BYPASS_TOKEN || '';
       const bypassOk = expectedToken.length > 0 && providedToken === expectedToken;
@@ -25,7 +26,7 @@ exports.handler = async (event, context) => {
         return {
           statusCode: 403,
           body: JSON.stringify({
-            error: 'Registration is closed. Public registration ended on May 20, 2026 (Philippine Time). Please contact the PYC team if you need to register.',
+            error: !REGISTRATION.open ? 'Registration opens soon. Prices are still to be announced.' : 'Registration is closed. Public registration ended on May 20, 2026 (Philippine Time). Please contact the PYC team if you need to register.',
             registrationClosed: true
           })
         };

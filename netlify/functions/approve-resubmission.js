@@ -336,7 +336,7 @@ async function sendRejectionEmail(registration) {
   <div class="container">
     <img src="https://philippineyouthforchrist.org/img/worship.jpg" alt="PYC 2027" class="banner-image">
     <div class="header">
-      <p style="color: #f5f5f5 !important;">June 2-6 • SMX Convention Center Davao, Mindanao</p>
+      <p style="color: #f5f5f5 !important;">June 2-6 • Location TBA</p>
     </div>
     
     <div class="content">
@@ -368,7 +368,7 @@ async function sendRejectionEmail(registration) {
 
     <div class="footer">
       <p><strong>Philippine Youth for Christ</strong></p>
-      <p style="color: #999 !important;">June 2-6 | SMX Convention Center Davao, Mindanao, Philippines</p>
+      <p style="color: #999 !important;">June 2-6 | Location TBA</p>
       <div class="social-links">
         <a href="https://www.facebook.com/share/1D9PJw6wkq/?mibextid=wwXIfr">Facebook</a> |
         <a href="https://www.instagram.com/philippineyouthforchrist?igsh=c2Q0MjAwbWh1cXZ2">Instagram</a>

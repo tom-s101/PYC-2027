@@ -13,7 +13,7 @@ A full-stack conference registration, payment, accommodation, and check-in syste
 
 - **Event:** PYC 2027 — "Abide" (John 15:4, KJV on the site)
 - **Dates:** June 2–6, 2027 · opening night 6:00 PM Philippine Time
-- **Venue:** SMX Convention Center Davao, Davao City, Mindanao, Philippines
+- **Venue:** TBA (Dec 26, 2026: shown as "Location TBA" everywhere; dates stay)
 - (Previous: PYC 2026 — "Above and Beyond", June 3–7, 2026, Mountain View College)
 - **Audience:** SDA youth and young adults
 - **Public site:** https://philippineyouthforchrist.org
@@ -268,7 +268,8 @@ roomSize 4. Auto-assign clusters by gender; respects locked rooms and whitelists
 
 All-inclusive per person, chosen by meal plan (`meal_plan` = `vegan`/`vegetarian`/`none`;
 `registration_fee`/`meal_fee` are 0, `total_amount` holds the price). **Confirmed by the
-developer: 2027 uses the same prices as 2026.**
+developer: 2027 uses the same prices as 2026.** Dec 26, 2026: prices are shown as TBA and
+sign-ups are held through `public/registration-switch.js` until the developer sets them.
 
 | Meal plan | Early bird | Regular |
 |---|---|---|
@@ -317,9 +318,9 @@ registration. Group members each get their own sequential number.
 |---|---|
 | `index.html` | Public landing page — 2027 "Abide" design (theme source of truth); all event facts in its `PYC = {…}` config block |
 | `index-2026.html` | Old 2026 landing page, backup only (not linked) |
-| `about.html` | `/about` — Who we are + **Officers** (photo, name, role, bio) + **Volunteers** + "Serve with us" CTA. Landing-page (gold) style |
+| `about.html` | `/about` — Who we are + "Serve with us" CTA (no officers or volunteer wall). Landing-page (gold) style |
 | `volunteer.html` | `/volunteer` — volunteer sign-up form (roles, days June 1 setup–June 6, contact, location, home church, optional PYC #, skills, minor consent). Registration (sand) style → `submit-volunteer.js` |
-| `team-data.js` | **Edit this to change officers/volunteers.** One data file used by `/about` (everyone) and the homepage "Serve with us" section (volunteers with `featured: true`, max 4). `photo: '/img/team/x.jpg'` or `''` for initials. Current entries are SAMPLE people — replace before announcing |
+| `registration-switch.js` | One switch for prices + sign-ups (`open`) and lodging (`lodgingOpen`); read by the pages and the functions |
 | `register.html` | **Live** registration form (2026). Two-page flow: form → payment. |
 | `payment.html` | Payment page: round-robin GCash assignment + proof upload |
 | `accommodations.html` | Public dorm reservation |
@@ -577,8 +578,8 @@ realistic load.
   then switch over. Netlify must install the new `qrcode` dependency (package.json).
 - Update the 2026 early-bird date in live `register.html`/`payment.html`/
   `submit-registration.js`/`email-helper.js` (developer will do this later).
-- Branding text in pages + emails is now PYC 2027 / Abide / John 15:4 / June 2–6 / SMX
-  Convention Center Davao, and the 2026 poster (`IMG_3908.jpeg`) was replaced by
+- Branding text in pages + emails is now PYC 2027 / Abide / John 15:4 / June 2–6 / Location
+  TBA, and the 2026 poster (`IMG_3908.jpeg`) was replaced by
   `img/worship.jpg` (pages, og:image, email banners, success-page share banner). Swap in a
   real 2027 poster when one exists.
 - NOT changed (logic dates — developer to update): registration/accommodation close dates in
@@ -590,8 +591,7 @@ realistic load.
   2026 — replace the PDF and rename references when ready.
 - DONE: the 2027 landing page is now `public/index.html` (old one kept as
   `index-2026.html`; `/home-v2` redirects to `/`).
-- Replace the SAMPLE officers/volunteers in `public/team-data.js` with real people + photos
-  (`public/img/team/`) before sharing `/about`. Run `add-volunteer-applications-table.sql`
+- Run `add-volunteer-applications-table.sql`
   before sharing `/volunteer`. No dashboard view of volunteer sign-ups yet (Supabase table
   + Telegram only) — could add a tab to admin-dashboard/md.
 - "Check my status" page (self-service lookup) — top-bar link shows "coming soon" for now.

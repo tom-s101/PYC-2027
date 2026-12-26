@@ -100,7 +100,7 @@ async function sendConfirmationEmail(registrationData, paymentMethod) {
   </style></head><body>
   <div class="container">
     <img src="${process.env.URL || 'https://philippineyouthforchrist.org'}/img/worship.jpg" alt="PYC 2027" style="width:100%;display:block;">
-    <div class="header"><p style="color:#f5f5f5;">June 2-6 &bull; SMX Convention Center Davao, Mindanao</p></div>
+    <div class="header"><p style="color:#f5f5f5;">June 2-6 &bull; Location TBA</p></div>
     <div class="content">
       ${paymentStatusMessage}
       <p>Dear ${registrationData.first_name} ${registrationData.last_name},</p>
@@ -133,7 +133,7 @@ async function sendConfirmationEmail(registrationData, paymentMethod) {
     </div>
     <div class="footer">
       <p><strong>Philippine Youth for Christ</strong></p>
-      <p style="color:#999;">June 2-6 | SMX Convention Center Davao, Mindanao, Philippines</p>
+      <p style="color:#999;">June 2-6 | Location TBA</p>
       <div class="social-links">
         <a href="https://www.facebook.com/share/1D9PJw6wkq/?mibextid=wwXIfr">Facebook</a> |
         <a href="https://www.instagram.com/philippineyouthforchrist?igsh=c2Q0MjAwbWh1cXZ2">Instagram</a>
@@ -227,7 +227,7 @@ async function sendApprovalReceiptEmail(registrationData, hasMinorInGroup) {
       <p style="font-size:16px;color:#333;">Dear ${registrationData.first_name},</p>
       <p style="font-size:15px;color:#555;line-height:1.6;">Greetings from PYC!</p>
       <p style="font-size:15px;color:#555;line-height:1.6;">We would like to confirm your registration for PYC 2027, "Abide". Please see attached receipt to be presented during the on-site registration.</p>
-      <p style="font-size:15px;color:#555;line-height:1.6;">See you in SMX Convention Center Davao!</p>
+      <p style="font-size:15px;color:#555;line-height:1.6;">See you at PYC 2027!</p>
       ${receiptCard}
       <p style="font-size:15px;color:#555;line-height:1.6;margin-top:25px;"><strong>Important:</strong> Please bring a valid ID for on-site check-in.</p>
       ${showWaiverReminder ? '<div style="margin-top:20px;padding:18px;background:#fff3cd;border-left:4px solid #f39c12;border-radius:4px;"><p style="font-size:15px;color:#333;margin:0 0 8px;"><strong>Minor Waiver Required</strong></p><p style="font-size:14px;color:#555;line-height:1.6;margin:0;">Since there is a registrant under 18 in this registration, a signed and printed <strong>Minor Waiver Form</strong> must be brought to the conference and submitted to the organizers upon check-in. Please download the waiver below if you need another copy:</p><p style="margin:12px 0 0;"><a href="https://philippineyouthforchrist.org/PYC_2026_Minor_Waiver.pdf" style="color:#d4a556;font-weight:600;text-decoration:underline;">Download Minor Waiver Form</a></p></div>' : ''}
@@ -235,7 +235,7 @@ async function sendApprovalReceiptEmail(registrationData, hasMinorInGroup) {
     </div>
     <div class="footer">
       <p>PYC 2027: Abide</p>
-      <p>June 2-6, 2027 &middot; SMX Convention Center Davao, Mindanao</p>
+      <p>June 2-6, 2027 &middot; Location TBA</p>
     </div>
   </div>
   </body></html>`;
@@ -292,7 +292,7 @@ async function sendRejectionEmail(registrationData) {
     </div>
     <div class="footer">
       <p><strong>Philippine Youth for Christ</strong></p>
-      <p style="color:#999;">June 2-6 | SMX Convention Center Davao, Mindanao, Philippines</p>
+      <p style="color:#999;">June 2-6 | Location TBA</p>
     </div>
   </div></body></html>`;
 
@@ -380,7 +380,7 @@ async function sendPycCorrectionEmail(registrationData, hasMinorInGroup) {
         <p style="font-size:14px;color:#555;line-height:1.6;margin:0;">We're sorry &mdash; due to a technical issue, your PYC confirmation number was not assigned correctly. We've now fixed this. Your correct confirmation number is <strong style="color:#1a2332;">${confNum}</strong>. Please disregard any number you may have received in a previous email and use this one going forward.</p>
       </div>
       <p style="font-size:15px;color:#555;line-height:1.6;">Your registration for PYC 2027, "Abide" is confirmed. Please see the receipt below to be presented during on-site registration.</p>
-      <p style="font-size:15px;color:#555;line-height:1.6;">See you in SMX Convention Center Davao!</p>
+      <p style="font-size:15px;color:#555;line-height:1.6;">See you at PYC 2027!</p>
       ${receiptCard}
       <p style="font-size:15px;color:#555;line-height:1.6;margin-top:25px;"><strong>Important:</strong> Please bring a valid ID for on-site check-in.</p>
       ${showWaiverReminder ? '<div style="margin-top:20px;padding:18px;background:#fff3cd;border-left:4px solid #f39c12;border-radius:4px;"><p style="font-size:15px;color:#333;margin:0 0 8px;"><strong>Minor Waiver Required</strong></p><p style="font-size:14px;color:#555;line-height:1.6;margin:0;">Since there is a registrant under 18 in this registration, a signed and printed <strong>Minor Waiver Form</strong> must be brought to the conference and submitted to the organizers upon check-in. Please download the waiver below if you need another copy:</p><p style="margin:12px 0 0;"><a href="https://philippineyouthforchrist.org/PYC_2026_Minor_Waiver.pdf" style="color:#d4a556;font-weight:600;text-decoration:underline;">Download Minor Waiver Form</a></p></div>' : ''}
@@ -389,7 +389,7 @@ async function sendPycCorrectionEmail(registrationData, hasMinorInGroup) {
     </div>
     <div class="footer">
       <p>PYC 2027: Abide</p>
-      <p>June 2-6, 2027 &middot; SMX Convention Center Davao, Mindanao</p>
+      <p>June 2-6, 2027 &middot; Location TBA</p>
     </div>
   </div>
   </body></html>`;

@@ -1,0 +1,63 @@
+/* ============================================================================
+   PYC REGISTRATION SWITCH. Edit THIS file to open registration.
+
+   open: false  -> prices show as TBA, the registration pages show "Registration
+                   opens soon", and the server refuses new registrations.
+   open: true   -> the price numbers show again and people can register.
+   Before opening, check the prices in register-v2.html and
+   submit-registration-with-payment.js, and the payment accounts.
+
+   lodgingOpen works the same way for the accommodation and tenting pages. Those
+   still hold 2026 rooms, prices and closing dates, so update them before opening.
+
+   The pages and the server functions both read this one file.
+   ========================================================================== */
+var PYC_REGISTRATION = {
+    open: false,
+    lodgingOpen: false
+};
+
+/* ---- No need to edit below this line ---- */
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = PYC_REGISTRATION;
+} else {
+    // A page marked <html data-hold="registration"> or "lodging" shows a notice while its switch is off.
+    (function () {
+        var root = document.documentElement;
+        var kind = root.getAttribute('data-hold');
+        if (!kind) return;
+        var lodging = kind === 'lodging';
+        if (lodging ? PYC_REGISTRATION.lodgingOpen : PYC_REGISTRATION.open) return;
+
+        root.className += ' pyc-held';
+        var css = document.createElement('style');
+        css.textContent =
+            'html.pyc-held body > *:not(#pycHold) { display: none !important; }' +
+            'html.pyc-held body { background: #000 !important; }' +
+            '#pycHold { min-height: 100vh; min-height: 100svh; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 48px 24px; text-align: center; color: #f5f5f7; font-family: Inter, -apple-system, "Segoe UI", Arial, sans-serif; }' +
+            '#pycHold img { width: 170px; height: auto; margin-bottom: 36px; }' +
+            '#pycHold h1 { margin: 0; font: 700 clamp(2rem, 7vw, 3.4rem)/1.08 Inter, -apple-system, "Segoe UI", Arial, sans-serif; letter-spacing: -0.035em; color: #f5f5f7; text-transform: none; }' +
+            '#pycHold p { margin: 18px 0 0; max-width: 34em; font-size: 1.1rem; line-height: 1.55; color: #a1a1a6; }' +
+            '#pycHold .hold-links { margin-top: 34px; display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }' +
+            '#pycHold a { display: inline-block; padding: 13px 26px; border-radius: 999px; font-weight: 600; text-decoration: none; background: #d4a556; color: #000; }' +
+            '#pycHold a.quiet { background: transparent; color: #f5f5f7; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.35); }';
+        document.head.appendChild(css);
+
+        function show() {
+            if (document.getElementById('pycHold')) return;
+            var box = document.createElement('div');
+            box.id = 'pycHold';
+            box.innerHTML =
+                '<img src="/img/pyc-logo.png" alt="PYC logo">' +
+                '<h1>' + (lodging ? 'Lodging details coming soon' : 'Registration opens soon') + '</h1>' +
+                '<p>' + (lodging
+                    ? 'The location and lodging prices for PYC 2027 are still to be announced.'
+                    : 'PYC 2027 is June 2&ndash;6, 2027. The location and prices are still to be announced, and you can register here once they are set.') + '</p>' +
+                '<p>Follow our Facebook page for updates.</p>' +
+                '<div class="hold-links"><a href="/">Back to the home page</a>' +
+                '<a class="quiet" href="https://www.facebook.com/philippineyouthforchrist" target="_blank" rel="noopener">PYC on Facebook</a></div>';
+            document.body.appendChild(box);
+        }
+        if (document.body) show(); else document.addEventListener('DOMContentLoaded', show);
+    })();
+}

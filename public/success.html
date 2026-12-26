@@ -602,7 +602,7 @@
             <div class="share-preview">
                 <div class="share-preview-label">Preview of your post</div>
                 <div id="sharePreviewText">I just registered for PYC 2027 — Abide!<br>
-                June 2-6 · Mindanao, Philippines<br>
+                June 2-6 · Location TBA<br>
                 John 15:4<br><br>
                 Register now 👉 philippineyouthforchrist.org<br>
                 @Philippine Youth for Christ</div>
@@ -629,7 +629,7 @@
                     <div class="countdown-label">Seconds</div>
                 </div>
             </div>
-            <p class="event-date">June 2-6 | SMX Convention Center Davao, Mindanao, Philippines</p>
+            <p class="event-date">June 2-6 | Location TBA</p>
         </div>
 
         <div class="social-section">
@@ -675,7 +675,7 @@
             // Update share preview
             const previewEl = document.getElementById('sharePreviewText');
             if (previewEl) {
-                previewEl.innerHTML = 'I am #' + displayNum + ' to register for PYC 2027 — Abide!<br>June 2-6 · Mindanao, Philippines<br>John 15:4<br><br>Register now 👉 philippineyouthforchrist.org<br>@Philippine Youth for Christ';
+                previewEl.innerHTML = 'I am #' + displayNum + ' to register for PYC 2027 — Abide!<br>June 2-6 · Location TBA<br>John 15:4<br><br>Register now 👉 philippineyouthforchrist.org<br>@Philippine Youth for Christ';
             }
         }
         const normalizedName = registrantName.toLowerCase().trim();
@@ -808,7 +808,7 @@
 
         // ===== Share to Social Media Functions =====
         const regNumText = displayNum ? `I am #${displayNum} to register for PYC 2027 — Abide!` : `I just registered for PYC 2027 — Abide!`;
-        const shareText = `${regNumText}\nJune 2-6 · Mindanao, Philippines\nJohn 15:4\n\nRegister now 👉 philippineyouthforchrist.org\n@Philippine Youth for Christ`;
+        const shareText = `${regNumText}\nJune 2-6 · Location TBA\nJohn 15:4\n\nRegister now 👉 philippineyouthforchrist.org\n@Philippine Youth for Christ`;
         const shareUrl = 'https://philippineyouthforchrist.org';
         const shareHashtags = 'PYC2027,Abide,PhilippineYouthForChrist';
 
@@ -820,13 +820,13 @@
 
         function shareToTwitter(e) {
             e.preventDefault();
-            const tweetText = `${regNumText}\nJune 2-6 · Mindanao, Philippines\nJohn 15:4\n\nRegister now 👉`;
+            const tweetText = `${regNumText}\nJune 2-6 · Location TBA\nJohn 15:4\n\nRegister now 👉`;
             const twitterUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(tweetText)}&url=${encodeURIComponent(shareUrl)}&hashtags=${shareHashtags}`;
             window.open(twitterUrl, '_blank', 'width=600,height=400,scrollbars=yes');
         }
 
         function copyShareText() {
-            const textToCopy = `${regNumText}\nJune 2-6 · Mindanao, Philippines\nJohn 15:4\n\nRegister now 👉 philippineyouthforchrist.org\n@Philippine Youth for Christ`;
+            const textToCopy = `${regNumText}\nJune 2-6 · Location TBA\nJohn 15:4\n\nRegister now 👉 philippineyouthforchrist.org\n@Philippine Youth for Christ`;
             
             navigator.clipboard.writeText(textToCopy).then(() => {
                 const btn = document.querySelector('.share-btn-copy');

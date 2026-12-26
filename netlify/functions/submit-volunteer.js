@@ -1,3 +1,4 @@
+const REGISTRATION = require('../../public/registration-switch');
 const { isRateLimited } = require('./abuse-guard');
 const { createClient } = require('@supabase/supabase-js');
 const SibApiV3Sdk = require('sib-api-v3-sdk');
@@ -135,12 +136,14 @@ exports.handler = async (event) => {
               </div>
               <div style="padding:26px 28px;color:#1d1d1f;font-size:15px;line-height:1.6;">
                 <p>Hi ${escapeHtml(v.first_name)},</p>
-                <p>We received your sign-up to serve at PYC 2027 (June 2&ndash;6, 2027 &middot; SMX Convention Center Davao). Our team will contact you with your team assignment and orientation details.</p>
+                <p>We received your sign-up to serve at PYC 2027 (June 2&ndash;6, 2027 &middot; Location TBA). Our team will contact you with your team assignment and orientation details.</p>
                 <p style="margin:18px 0 6px;font-weight:600;">You signed up for</p>
                 <p style="margin:0;color:#6e6e73;">${roleNames.map(escapeHtml).join('<br>')}</p>
                 <p style="margin:18px 0 6px;font-weight:600;">Available</p>
                 <p style="margin:0;color:#6e6e73;">${dayNames.map(escapeHtml).join('<br>')}</p>
-                <p style="margin-top:22px;">Volunteers still need to register for the conference. If you haven&rsquo;t yet: <a href="https://philippineyouthforchrist.org/register-v2" style="color:#946414;">register here</a>.</p>
+                <p style="margin-top:22px;">Volunteers still need to register for the conference.${REGISTRATION.open
+                  ? ` If you haven&rsquo;t yet: <a href="https://philippineyouthforchrist.org/register-v2" style="color:#946414;">register here</a>.`
+                  : " Registration opens soon, and we will announce it on our website and Facebook page."}</p>
                 <p style="margin-top:22px;">Blessings,<br><strong>The PYC Team</strong></p>
               </div>
             </div></body></html>`

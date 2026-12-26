@@ -15,6 +15,15 @@ Every step below can be done from an iPad (Netlify and Supabase dashboards in Sa
 - [ ] Run `sql/03-meal-redemptions.sql` (meal QR page).
 - [ ] Run `add-volunteer-applications-table.sql` (volunteer sign-up page).
 
+## 2b. Opening registration (now held)
+`public/registration-switch.js` is set to `open: false`: prices show as TBA, the registration and old
+payment pages show "Registration opens soon", and both registration functions refuse new sign-ups.
+The home page, About, volunteer sign-up, resubmit and staff pages stay open.
+- [ ] Set the prices in `register-v2.html`, `submit-registration-with-payment.js`, `email-helper.js` and `priceFrom` in `index.html` (all still hold the old numbers).
+- [ ] Set the 2027 payment accounts, then change `open` to `true`.
+- [ ] Lodging pages have their own `lodgingOpen` switch and still hold 2026 rooms and prices.
+- [ ] Location: search `public/` and `netlify/functions/` for "Location TBA", and set `venue` in `index.html`.
+
 ## 3. Deploy preview test (register-v2 end to end)
 The Netlify project `pyc2027` (pyc2027.netlify.app) builds from GitHub but, on Dec 26, 2026, had no
 Supabase settings, so its pages open and nothing can be saved. The sign-up steps below need the
@@ -45,10 +54,11 @@ Open the branch's deploy preview on Netlify, then on a phone:
 ## Still waiting on decisions
 - Meal slots for June 2–6 (placeholder list in `netlify/functions/meal-redeem.js`).
 - Registration close date for 2027 (`REGISTRATION_CLOSE_AT` in `submit-registration-with-payment.js`, now none).
-- Accommodation / tents at SMX Davao (2026 halls don't apply).
+- Location and prices for 2027 (shown as TBA).
+- Accommodation / tents (2026 halls don't apply). If the room assignment tool is used, it can send roommate names to an outside AI service: add that to the Data Privacy notice first.
 - Payment receivers for 2027 (GCash A–D, BDO, BPI).
-- Real officers and volunteers for `/about` (`public/team-data.js` still has samples).
-- `public/data-privacy.pdf`: linked from the forms and footer but no 2026 text was found, so the link doesn't open yet.
-- Refund wording: `terms-of-service.pdf` says the fee is refundable until registration ends, `refund-policy.pdf` says no refunds. Both keep the 2026 wording; decide which one holds.
-- `code-of-conduct.pdf` uses the January 2026 draft wording; confirm it before opening registration.
+- Data Privacy (`docs/policies/data-privacy.html`): written from what the site collects, not legally reviewed. Still to add: a data protection officer or privacy contact, and how long records are kept.
+- Code of Conduct (`docs/policies/code-of-conduct.html`): based on the January 2026 draft.
+- Refund and transfer: no refunds, transfers allowed. The transfer deadline is not set.
+- To change a policy, edit its source and run `python3 docs/policies/make-policy-pdfs.py`.
 - 2027 minor waiver PDF (`public/PYC_2026_Minor_Waiver.pdf` is the 2026 one).
