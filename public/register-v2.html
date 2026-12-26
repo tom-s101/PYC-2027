@@ -187,7 +187,8 @@
 
         .radio-group, .checkbox-group { display: flex; gap: 18px; flex-wrap: wrap; }
         .radio-option, .checkbox-group { display: flex; align-items: center; gap: 8px; }
-        .radio-option input, .checkbox-group input { width: 20px; height: 20px; accent-color: var(--secondary-gold); }
+        .checkbox-group { flex-wrap: nowrap; }
+        .radio-option input, .checkbox-group input { width: 20px; height: 20px; accent-color: var(--secondary-gold); flex: 0 0 auto; }
         .radio-option label, .checkbox-group label { margin: 0; font-weight: 400; cursor: pointer; }
 
         .hidden { display: none !important; }
