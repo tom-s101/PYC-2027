@@ -3,7 +3,7 @@ const { createClient } = require('@supabase/supabase-js');
 const SibApiV3Sdk = require('sib-api-v3-sdk');
 
 exports.handler = async (event, context) => {
-  // Admin login required: reject calls without a valid admin session token.
+  // Staff login required; the list says which logins may use this (admin only when there is no list).
   if (event.httpMethod !== 'OPTIONS') {
     const denied = await requireAdmin(event);
     if (denied) return denied;
@@ -67,7 +67,7 @@ exports.handler = async (event, context) => {
       .limit(batchSize);
 
     if (fetchError) {
-      console.error('Fetch error:', fetchError);
+      console.error('Fetch error:', fetchError && fetchError.message);
       throw new Error('Failed to fetch registrations: ' + fetchError.message);
     }
 
@@ -115,7 +115,7 @@ exports.handler = async (event, context) => {
         }
         sent++;
       } catch (emailError) {
-        console.error(`Failed to send to ${registration.email}:`, emailError);
+        console.error(`Reminder failed for ${registration.id}:`, emailError && emailError.message);
         failed++;
         failedEmails.push(registration.email);
       }
@@ -147,7 +147,7 @@ exports.handler = async (event, context) => {
     };
 
   } catch (error) {
-    console.error('Send reminder error:', error);
+    console.error('Send reminder error:', error && error.message);
     return {
       statusCode: 500,
       headers,
@@ -294,7 +294,7 @@ async function sendReminderEmail(apiInstance, registration) {
 </head>
 <body>
   <div class="container">
-    <img src="https://philippineyouthforchrist.org/img/worship.jpg" alt="PYC 2027" class="banner-image">
+    <img src="${process.env.URL || 'https://philippineyouthforchrist.org'}/img/worship.jpg" alt="PYC 2027" class="banner-image">
     <div class="header">
       <h1>PYC 2027 REMINDER</h1>
       <p>June 2-6 • Davao, Mindanao • Venue to be announced</p>
@@ -404,7 +404,7 @@ async function sendReminderEmail(apiInstance, registration) {
   
   sendSmtpEmail.sender = {
     name: 'Philippine Youth for Christ',
-    email: 'noreply@philippineyouthforchrist.org'
+    email: process.env.BREVO_FROM_EMAIL || 'noreply@philippineyouthforchrist.org'
   };
   
   sendSmtpEmail.to = [{

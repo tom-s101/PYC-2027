@@ -4,8 +4,8 @@
    open: false  -> prices show as TBA, the registration pages show "Registration
                    opens soon", and the server refuses new registrations.
    open: true   -> the price numbers show again and people can register.
-   Before opening, check the prices in register-v2.html and
-   submit-registration-with-payment.js, and the payment accounts.
+   Before opening, set the prices, dates and payment accounts in
+   netlify/functions/registration-settings.js.
 
    lodgingOpen works the same way for the accommodation and tenting pages. Those
    still hold 2026 rooms, prices and closing dates, so update them before opening.
@@ -60,6 +60,16 @@ if (typeof module !== 'undefined' && module.exports) {
                 '<a class="quiet" href="https://www.instagram.com/philippineyouthforchrist?igsh=c2Q0MjAwbWh1cXZ2" target="_blank" rel="noopener">Instagram</a></div>';
             document.body.appendChild(box);
         }
-        if (document.body) show(); else document.addEventListener('DOMContentLoaded', show);
+        // register-v2.html calls release() after the server confirms a staff tester. It only
+        // changes what this browser shows: the server checks the login on every submission.
+        var released = false;
+        window.PYC_HOLD = { release: function () {
+            released = true;
+            root.classList.remove('pyc-held');
+            var box = document.getElementById('pycHold');
+            if (box) box.parentNode.removeChild(box);
+        } };
+        function start() { if (!released) show(); }
+        if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
     })();
 }

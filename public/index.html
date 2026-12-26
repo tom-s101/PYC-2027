@@ -324,7 +324,7 @@
      EVERYTHING EDITABLE ABOUT THE 2027 EVENT LIVES IN THIS BLOCK.
      Empty values show "To be announced" and hide the countdown.
      ============================================================ -->
-<script src="/registration-switch.js?v=2"></script>
+<script src="/registration-switch.js?v=3"></script>
 <script>
     var PYC = {
         year: '2027',
@@ -336,10 +336,8 @@
         city: 'Davao, Mindanao',
         venue: '',        // the exact venue. Empty shows the city and "will be announced soon".
         startsAt: '2027-06-02T18:00:00+08:00',   // 6:00 PM Philippine Time — drives the countdown
-        registerUrl: '/register-v2',
-        // The two lines below show only when registration-switch.js says open.
-        earlyBirdUntil: 'April 15, 2027',
-        priceFrom: '₱750'
+        registerUrl: '/register-v2'
+        // Prices come from netlify/functions/registration-settings.js once registration is open.
     };
 </script>
 
@@ -597,8 +595,14 @@
     if (PYC.year) set('year', PYC.year);
     // Prices and the register buttons follow registration-switch.js.
     if (PYC_REGISTRATION.open) {
-        set('price', 'From ' + PYC.priceFrom);
-        set('priceSub', 'Early bird pricing until ' + PYC.earlyBirdUntil + '.');
+        set('price', 'Registration is open');
+        set('priceSub', 'See the prices on the registration form.');
+        fetch('/.netlify/functions/registration-config', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (c) {
+            if (!c) return;
+            var early = c.now <= c.earlyBirdDeadline, tier = early ? c.prices.early_bird : c.prices.regular;
+            set('price', 'From ₱' + Math.min.apply(null, Object.keys(tier).map(function (k) { return tier[k]; })).toLocaleString('en-PH'));
+            set('priceSub', early ? 'Early bird pricing until ' + new Date(c.earlyBirdDeadline).toLocaleDateString('en-PH', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'Asia/Manila' }) + '.' : 'All-inclusive price per person.');
+        }).catch(function () {});
     } else {
         document.querySelectorAll('.pill[data-register]:not(.sm)').forEach(function (a) { a.textContent = 'Registration opens soon'; });
     }

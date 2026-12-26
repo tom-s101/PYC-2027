@@ -13,9 +13,13 @@ const HALLS = {
 };
 
 exports.handler = async (event) => {
-  // Admin login required: reject calls without a valid admin session token.
+  // Staff login required; the list says which logins may use this (admin only when there is no list).
   if (event.httpMethod !== 'OPTIONS') {
-    const denied = await requireAdmin(event);
+    // The check-in login may see the rooms and move one person; the rest is for lodging and admin.
+    let action = '';
+    try { action = (JSON.parse(event.body || '{}') || {}).action; } catch (e) { /* not JSON */ }
+    const checkinMay = event.httpMethod === 'GET' || action === 'move_member';
+    const denied = await requireAdmin(event, checkinMay ? ['admin', 'accommodation', 'checkin'] : ['admin', 'accommodation']);
     if (denied) return denied;
   }
   const headers = {
@@ -913,7 +917,7 @@ exports.handler = async (event) => {
           }
         }
         if (!placed) {
-          console.warn('[auto-assign] backfill: could not place ' + person.name + ' (' + person.pycNumber + ') — all halls full');
+          console.warn('[auto-assign] backfill: could not place ' + person.pycNumber + ' — all halls full');
         }
       });
       return roomList;
@@ -1001,7 +1005,7 @@ exports.handler = async (event) => {
         .select();
 
       if (insertErr) {
-        console.error('[auto-assign] INSERT failed:', insertErr);
+        console.error('[auto-assign] INSERT failed:', insertErr && insertErr.message);
         return { statusCode: 500, headers, body: JSON.stringify({ error: 'Failed to save assignments: ' + insertErr.message }) };
       }
       console.log('[auto-assign] Insert returned', (insertedData || []).length, 'rows');
@@ -1062,7 +1066,7 @@ exports.handler = async (event) => {
       })
     };
   } catch (e) {
-    console.error('Auto-assign error:', e);
+    console.error('Auto-assign error:', e && e.message);
     return { statusCode: 500, headers, body: JSON.stringify({ error: 'Assignment failed: ' + e.message }) };
   }
 };
@@ -1413,7 +1417,7 @@ JSON only, no explanation.`
     swapText = swapText.replace(/```json\s*/g, '').replace(/```\s*/g, '').trim();
 
     let swaps;
-    try { swaps = JSON.parse(swapText); } catch (e) { console.error('Claude swap parse error:', e); return null; }
+    try { swaps = JSON.parse(swapText); } catch (e) { console.error('Claude swap parse error:', e && e.message); return null; }
 
     if (!Array.isArray(swaps) || swaps.length === 0) return null;
 

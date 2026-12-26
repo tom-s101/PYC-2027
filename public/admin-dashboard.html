@@ -24,6 +24,7 @@
 </script>
 
     <meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PYC 2027 Admin Dashboard</title>
     <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -552,7 +553,7 @@
             .search-btn { padding: 15px 18px; }
         }
     </style>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="/vendor/xlsx-0.18.5.full.min.js"></script>
     <link rel="stylesheet" href="/theme-2027.css"><!-- PYC 2027 site theme: keep this the LAST stylesheet in <head> -->
 </head>
 <body>
@@ -1086,13 +1087,13 @@
 
                 const data = await response.json();
 
-                if (response.ok && data) {
-                    displaySearchResult(data);
+                if (response.ok && data && data.results && data.results.length) {
+                    displaySearchResult(data.results);
                 } else {
                     document.getElementById('searchResult').innerHTML = `
                         <div class="result-card">
                             <h3 style="color: var(--danger);">❌ Not Found</h3>
-                            <p>No registration found for: ${query}</p>
+                            <p>No registration found for: ${esc(query)}</p>
                         </div>
                     `;
                 }
@@ -1103,12 +1104,16 @@
         }
 
         // Display search result
-        function displaySearchResult(record) {
+        function displaySearchResult(records) {
+            const html = records.map(searchCard).join('');
+            document.getElementById('searchResult').innerHTML = html;
+        }
+        function searchCard(record) {
             const checkedInStatus = record.checked_in ? 'Already Checked In' : 'Not Checked In';
             const checkedInClass = record.checked_in ? 'status-checked' : 'status-not-checked';
             const paymentClass = record.payment_status === 'Paid' ? 'status-paid' : 'status-pending';
             
-            const html = `
+            return `
                 <div class="result-card">
                     <div class="result-row">
                         <span class="result-label">Name:</span>
@@ -1132,7 +1137,7 @@
                     </div>
                     <div class="result-row">
                         <span class="result-label">T-Shirt Size:</span>
-                        <span class="result-value">${record.tshirt_size.toUpperCase()}</span>
+                        <span class="result-value">${esc(String(record.tshirt_size || '').toUpperCase())}</span>
                     </div>
                     <div class="result-row">
                         <span class="result-label">Meal Plan:</span>
@@ -1146,8 +1151,6 @@
                     ` : ''}
                 </div>
             `;
-            
-            document.getElementById('searchResult').innerHTML = html;
         }
 
         // Check in attendee
@@ -1179,7 +1182,7 @@
             try {
                 document.getElementById('proofsList').innerHTML = '<p>Loading payment proofs...</p>';
                 
-                const response = await fetch('/.netlify/functions/admin-list-all');
+                const response = await fetch('/.netlify/functions/admin-list-all?tests=1');
                 const data = await response.json();
 
                 if (response.ok) {
@@ -1243,7 +1246,7 @@
                 <div class="proof-grid">
                     ${proofs.map(proof => `
                         <div class="proof-card">
-                            <h3 style="color: var(--secondary-gold); margin-bottom: 15px;">${esc(proof.first_name)} ${esc(proof.last_name)}</h3>
+                            <h3 style="color: var(--secondary-gold); margin-bottom: 15px;">${proof.is_test ? 'TEST: ' : ''}${esc(proof.first_name)} ${esc(proof.last_name)}</h3>
                             <div style="margin-bottom: 15px;">
                                 <strong>Email:</strong> ${esc(proof.email)}<br>
                                 <strong>Amount:</strong> ₱${proof.total_amount.toFixed(2)}<br>

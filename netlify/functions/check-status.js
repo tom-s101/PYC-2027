@@ -32,7 +32,7 @@ exports.handler = async (event) => {
   if (event.body && event.body.length > 1024) return reply(400, { error: 'Invalid request.' });
 
   let b;
-  try { b = JSON.parse(event.body || '{}'); } catch (e) { return reply(400, { error: 'Invalid request.' }); }
+  try { b = JSON.parse(event.body || '{}') || {}; } catch (e) { return reply(400, { error: 'Invalid request.' }); }
   const email = String(b.email || '').trim().toLowerCase();
   const m = /(\d{1,5})/.exec(String(b.pycNumber || ''));
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !m) {

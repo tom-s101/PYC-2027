@@ -12,7 +12,7 @@
  * The camera needs https (the live site and deploy previews are https).
  */
 (function () {
-  var JSQR_URL = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
+  var JSQR_URL = '/vendor/jsqr-1.4.0.js';
   var PYC_RE = /PYC-?\s*(\d{1,5})/i;
   var state = null;
 

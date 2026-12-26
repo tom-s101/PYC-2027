@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Sign in</title>
+<link rel="icon" href="/favicon.ico">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; min-height: 100svh; display: flex; justify-content: center; align-items: center; padding: 32px 20px; background: #000; color: #f5f5f7; font: 16px/1.5 Inter, -apple-system, "Segoe UI", Arial, sans-serif; }
+  main { width: 100%; max-width: 400px; }
+  h1 { margin: 0 0 6px; font-size: 1.7rem; letter-spacing: -0.02em; }
+  p { margin: 0 0 22px; color: #a1a1a6; }
+  label { display: block; margin: 0 0 6px; font-size: 0.9rem; font-weight: 500; }
+  input { width: 100%; min-height: 50px; margin-bottom: 16px; padding: 12px 14px; border: 1px solid rgba(255,255,255,0.22); border-radius: 12px; background: rgba(255,255,255,0.06); color: #f5f5f7; font: inherit; }
+  input:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid #d4a556; outline-offset: 2px; }
+  button, .btn { display: block; width: 100%; min-height: 50px; padding: 13px 20px; margin-bottom: 12px; border: 0; border-radius: 999px; background: #d4a556; color: #000; font: inherit; font-weight: 600; text-align: center; text-decoration: none; cursor: pointer; }
+  button.quiet { background: transparent; color: #f5f5f7; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.35); }
+  button.danger { background: #ff453a; color: #000; }
+  button:disabled { opacity: 0.5; cursor: default; }
+  #msg { min-height: 1.5em; margin: 0 0 12px; color: #ff9f8f; }
+  #msg.good { color: #8fe3a5; }
+  [hidden] { display: none !important; }
+  .box { margin: 22px 0; padding: 18px; border: 1px solid rgba(255,255,255,0.14); border-radius: 14px; }
+  .box h2 { margin: 0 0 4px; font-size: 1.05rem; }
+  .box p { margin: 0 0 14px; font-size: 0.95rem; }
+  ul { list-style: none; margin: 0 0 14px; padding: 0; }
+  li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid rgba(255,255,255,0.1); font-size: 0.92rem; }
+  li span:last-child { color: #a1a1a6; text-align: right; }
+</style>
+</head>
+<body>
+<main>
+  <form id="login">
+    <h1>Sign in</h1>
+    <p>For the team only.</p>
+    <label for="u">Username</label>
+    <input id="u" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+    <label for="p">Password</label>
+    <input id="p" type="password" autocomplete="current-password" required>
+    <div id="msg" role="alert"></div>
+    <button type="submit" id="go">Sign in</button>
+  </form>
+
+  <div id="tools" hidden></div>
+</main>
+<script>
+// This page only asks the server. What it shows after signing in is built from the server's
+// answer, and the server checks the login again on every request and every submission.
+(function () {
+  var KEY = 'pycTester', API = '/.netlify/functions/staff-test';
+  var $ = function (id) { return document.getElementById(id); };
+  var store = { get: function () { try { return sessionStorage.getItem(KEY); } catch (e) { return null; } }, set: function (v) { try { v ? sessionStorage.setItem(KEY, v) : sessionStorage.removeItem(KEY); } catch (e) {} } };
+
+  function call(body) {
+    var h = { 'Content-Type': 'application/json' }, t = store.get();
+    if (t) h.Authorization = 'Bearer ' + t;
+    return fetch(API, { method: 'POST', cache: 'no-store', headers: h, body: JSON.stringify(body) }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (d) { d.status = r.status; return d; });
+    });
+  }
+  function say(text, good) { $('msg').textContent = text || ''; $('msg').className = good ? 'good' : ''; }
+  function el(tag, text, cls) { var e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; }
+
+  function showLogin(text) { store.set(null); $('tools').hidden = true; $('tools').textContent = ''; $('login').hidden = false; say(text); }
+
+  function showTools(note) {
+    return call({ action: 'list' }).then(function (d) {
+      if (d.status === 401 || d.status === 403) return showLogin(store.get() ? 'Your sign-in ran out. Please sign in again.' : '');
+      if (!d.success) { $('login').hidden = false; return say(d.error || 'Something went wrong. Please try again.'); }
+      var box = $('tools'); box.textContent = ''; $('login').hidden = true; box.hidden = false;
+      box.appendChild(el('h1', 'Test the sign-up form'));
+      box.appendChild(el('p', 'You are signed in for two hours, in this tab only. Sign-ups you make are marked as tests and stay out of the counts. Emails go only to the address you type in the form.'));
+      var open = el('a', 'Open the sign-up form', 'btn'); open.href = '/register'; box.appendChild(open);
+
+      var card = el('div', '', 'box');
+      card.appendChild(el('h2', d.count === 1 ? '1 test sign-up saved' : d.count + ' test sign-ups saved'));
+      card.appendChild(el('p', note || (d.count ? 'Approve or reject them on the admin dashboard, like real ones.' : 'Nothing to clean up.')));
+      if (d.count) {
+        var ul = el('ul');
+        d.tests.forEach(function (t) { var li = el('li'); li.appendChild(el('span', t.name)); li.appendChild(el('span', (t.number || 'No number') + ', ' + t.status)); ul.appendChild(li); });
+        card.appendChild(ul);
+        var rm = el('button', 'Remove all test sign-ups', 'quiet'); rm.type = 'button';
+        rm.addEventListener('click', function () {
+          if (rm.className !== 'danger') { rm.className = 'danger'; rm.textContent = 'Tap again to delete ' + (d.count === 1 ? 'it' : 'all ' + d.count) + ' for good'; return; }
+          rm.disabled = true; rm.textContent = 'Removing…';
+          call({ action: 'remove' }).then(function (r) {
+            showTools(r.success ? 'Removed ' + r.removed + '.' + (r.picturesLeft ? ' Some test pictures could not be deleted.' : '') : (r.error || 'Could not remove them. Please try again.'));
+          }).catch(function () { rm.disabled = false; rm.textContent = 'Could not reach the server. Tap to try again'; });
+        });
+        card.appendChild(rm);
+      }
+      box.appendChild(card);
+      var out = el('button', 'Sign out', 'quiet'); out.type = 'button';
+      out.addEventListener('click', function () { call({ action: 'logout' }).catch(function () {}).then(function () { showLogin(''); }); });
+      box.appendChild(out);
+    });
+  }
+
+  $('login').addEventListener('submit', function (e) {
+    e.preventDefault(); say('');
+    $('go').disabled = true;
+    call({ action: 'login', username: $('u').value, password: $('p').value }).then(function (d) {
+      $('p').value = '';
+      if (!d.success) return say(d.message || d.error || 'That did not work. Please try again.');
+      store.set(d.sessionToken);
+      return showTools();
+    }).catch(function () { say('Could not reach the server. Please try again.'); }).then(function () { $('go').disabled = false; });
+  });
+  if (store.get()) { $('login').hidden = true; showTools().catch(function () { $('login').hidden = false; say('Could not reach the server. Please try again.'); }); }
+})();
+</script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" data-hold="lodging">
 <head>
-    <script src="/registration-switch.js?v=2"></script>
+    <script src="/registration-switch.js?v=3"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Review Tenting Reservation - PYC 2027</title>
@@ -116,7 +116,7 @@ async function proceedToPayment(){
     try{
         var res=await fetch('/.netlify/functions/submit-tent',{
             method:'POST',headers:{'Content-Type':'application/json'},
-            body:JSON.stringify({registrationId:reviewData.registrationId,registrantName:reviewData.registrantName,registrantEmail:reviewData.registrantEmail,tents:reviewData.tents})
+            body:JSON.stringify({registrantEmail:reviewData.registrantEmail,ownPyc:reviewData.ownPyc,tents:reviewData.tents})
         });
         var data=await res.json();
         if(res.ok&&data.success){

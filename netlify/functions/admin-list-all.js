@@ -1,10 +1,11 @@
-const { requireAdmin } = require('./admin-auth-helper');
+const { isTest } = require('./test-mode');
+const { requireAdmin, forRole } = require('./admin-auth-helper');
 const { createClient } = require('@supabase/supabase-js');
 
 exports.handler = async (event, context) => {
-  // Admin login required: reject calls without a valid admin session token.
+  // Staff login required; the list says which logins may use this (admin only when there is no list).
   if (event.httpMethod !== 'OPTIONS') {
-    const denied = await requireAdmin(event);
+    const denied = await requireAdmin(event, ['admin', 'checkin', 'accommodation']);
     if (denied) return denied;
   }
   if (event.httpMethod !== 'GET') {
@@ -35,7 +36,7 @@ exports.handler = async (event, context) => {
         .range(from, from + PAGE - 1);
 
       if (error) {
-        console.error('List all error:', error);
+        console.error('List all error:', error && error.message);
         throw new Error('Failed to fetch registrations: ' + error.message);
       }
 
@@ -51,18 +52,22 @@ exports.handler = async (event, context) => {
       if (from > 100000) break;
     }
 
+    // Staff test sign-ups stay out of every list and count. The payment review tabs ask for
+    // them with ?tests=1 (admin login), so a test can be approved like a real one.
+    const withTests = event.staffRole === 'admin' && (event.queryStringParameters || {}).tests === '1';
+    const rows = withTests ? all.map(r => (isTest(r) ? Object.assign({ is_test: true }, r) : r)) : all.filter(r => !isTest(r));
+
     return {
       statusCode: 200,
-      body: JSON.stringify(all)
+      body: JSON.stringify(forRole(event, rows))
     };
 
   } catch (error) {
-    console.error('Admin list all error:', error);
+    console.error('Admin list all error:', error && error.message);
     return {
       statusCode: 500,
       body: JSON.stringify({
-        error: 'Failed to fetch registrations',
-        message: error.message
+        error: 'Failed to fetch registrations'
       })
     };
   }

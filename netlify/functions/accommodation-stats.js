@@ -2,9 +2,9 @@ const { requireAdmin } = require('./admin-auth-helper');
 const { createClient } = require('@supabase/supabase-js');
 
 exports.handler = async (event, context) => {
-  // Admin login required: reject calls without a valid admin session token.
+  // Staff login required; the list says which logins may use this (admin only when there is no list).
   if (event.httpMethod !== 'OPTIONS') {
-    const denied = await requireAdmin(event);
+    const denied = await requireAdmin(event, ['admin', 'accommodation']);
     if (denied) return denied;
   }
   const headers = { 'Access-Control-Allow-Origin': 'https://philippineyouthforchrist.org', 'Access-Control-Allow-Headers': 'Content-Type', 'Content-Type': 'application/json' };

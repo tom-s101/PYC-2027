@@ -1,3 +1,5 @@
+const { PRICE_TIERS, EARLY_BIRD_DEADLINE } = require('./registration-settings');
+const { testTag } = require('./test-mode');
 const SibApiV3Sdk = require('sib-api-v3-sdk');
 
 function formatShirtSize(size) {
@@ -33,9 +35,9 @@ async function sendConfirmationEmail(registrationData, paymentMethod) {
         .order('is_primary', { ascending: false });
       if (!membersError && members && members.length > 0) {
         groupMembers = members;
-        const EARLY_BIRD_DEADLINE = new Date('2027-04-15T23:59:59+08:00');
-        const isEB = new Date(registrationData.created_at || Date.now()) <= EARLY_BIRD_DEADLINE;
-        const EP = isEB ? { vegan: 2100, withMeal: 1750, noMeal: 750 } : { vegan: 2200, withMeal: 1850, noMeal: 850 };
+        const isEB = new Date(registrationData.created_at || Date.now()) <= new Date(EARLY_BIRD_DEADLINE);
+        const T = isEB ? PRICE_TIERS.early_bird : PRICE_TIERS.regular;
+        const EP = { vegan: T.vegan, withMeal: T.vegetarian, noMeal: T.none };
         const MP = { 'vegan': EP.vegan, 'vegetarian': EP.withMeal, 'none': EP.noMeal };
         groupTotalAmount = members.reduce((sum, m) => {
           const amt = m.total_amount || MP[m.meal_plan] || 0;
@@ -43,7 +45,7 @@ async function sendConfirmationEmail(registrationData, paymentMethod) {
         }, 0);
       }
     } catch (e) {
-      console.error('Error fetching group members for email:', e);
+      console.error('Error fetching group members for email:', e && e.message);
     }
   }
 
@@ -55,9 +57,9 @@ async function sendConfirmationEmail(registrationData, paymentMethod) {
   let groupMembersHtml = '';
   if (isGroup && groupMembers.length > 0) {
     // Pricing for fallback calculation
-    const EARLY_BIRD_DL = new Date('2027-04-15T23:59:59+08:00');
-    const isEBird = new Date(registrationData.created_at || Date.now()) <= EARLY_BIRD_DL;
-    const emailPrices = isEBird ? { vegan: 2100, withMeal: 1750, noMeal: 750 } : { vegan: 2200, withMeal: 1850, noMeal: 850 };
+    const isEBird = new Date(registrationData.created_at || Date.now()) <= new Date(EARLY_BIRD_DEADLINE);
+    const ET = isEBird ? PRICE_TIERS.early_bird : PRICE_TIERS.regular;
+    const emailPrices = { vegan: ET.vegan, withMeal: ET.vegetarian, noMeal: ET.none };
     const emailMealPrices = { 'vegan': emailPrices.vegan, 'vegetarian': emailPrices.withMeal, 'none': emailPrices.noMeal };
     const getMemberAmt = (m) => m.total_amount || emailMealPrices[m.meal_plan] || 0;
 
@@ -153,7 +155,7 @@ async function sendConfirmationEmail(registrationData, paymentMethod) {
     ? `Payment Confirmed - PYC 2027 ${isGroup ? '(Group)' : ''} (${registrationData.confirmation_number || 'PYC'})`
     : `Payment Received - Under Review - PYC 2027 ${isGroup ? '(Group)' : ''} (${registrationData.confirmation_number || 'PYC'})`;
   
-  sendSmtpEmail.subject = subject;
+  sendSmtpEmail.subject = testTag(registrationData) + subject;
   sendSmtpEmail.htmlContent = emailHtml;
   await apiInstance.sendTransacEmail(sendSmtpEmail);
 }
@@ -230,7 +232,7 @@ async function sendApprovalReceiptEmail(registrationData, hasMinorInGroup) {
       <p style="font-size:15px;color:#555;line-height:1.6;">See you in Davao! We will announce the exact venue on our <a href="https://www.facebook.com/share/1D9PJw6wkq/?mibextid=wwXIfr" style="color:#946414;">Facebook</a> and <a href="https://www.instagram.com/philippineyouthforchrist?igsh=c2Q0MjAwbWh1cXZ2" style="color:#946414;">Instagram</a> pages.</p>
       ${receiptCard}
       <p style="font-size:15px;color:#555;line-height:1.6;margin-top:25px;"><strong>Important:</strong> Please bring a valid ID for on-site check-in.</p>
-      ${showWaiverReminder ? '<div style="margin-top:20px;padding:18px;background:#fff3cd;border-left:4px solid #f39c12;border-radius:4px;"><p style="font-size:15px;color:#333;margin:0 0 8px;"><strong>Minor Waiver Required</strong></p><p style="font-size:14px;color:#555;line-height:1.6;margin:0;">Since there is a registrant under 18 in this registration, a signed and printed <strong>Minor Waiver Form</strong> must be brought to the conference and submitted to the organizers upon check-in. Please download the waiver below if you need another copy:</p><p style="margin:12px 0 0;"><a href="https://philippineyouthforchrist.org/PYC_2026_Minor_Waiver.pdf" style="color:#d4a556;font-weight:600;text-decoration:underline;">Download Minor Waiver Form</a></p></div>' : ''}
+      ${showWaiverReminder ? '<div style="margin-top:20px;padding:18px;background:#fff3cd;border-left:4px solid #f39c12;border-radius:4px;"><p style="font-size:15px;color:#333;margin:0 0 8px;"><strong>Minor Waiver Required</strong></p><p style="font-size:14px;color:#555;line-height:1.6;margin:0;">Since there is a registrant under 18 in this registration, a signed and printed <strong>Minor Waiver Form</strong> must be brought to the conference and submitted to the organizers upon check-in. Please download the waiver below if you need another copy:</p><p style="margin:12px 0 0;"><a href="' + (process.env.URL || 'https://philippineyouthforchrist.org') + '/PYC_2026_Minor_Waiver.pdf" style="color:#d4a556;font-weight:600;text-decoration:underline;">Download Minor Waiver Form</a></p></div>' : ''}
       <p style="font-size:15px;color:#555;line-height:1.6;margin-top:25px;">Blessings,<br><strong>Registration Team</strong></p>
     </div>
     <div class="footer">
@@ -243,12 +245,12 @@ async function sendApprovalReceiptEmail(registrationData, hasMinorInGroup) {
   const sendSmtpEmail = {
     to: [{ email: registrationData.email, name: name }],
     sender: { name: 'PYC 2027', email: process.env.BREVO_FROM_EMAIL || 'noreply@philippineyouthforchrist.org' },
-    subject: `PYC 2027 — Payment Confirmed! (${confNum})`,
+    subject: `${testTag(registrationData)}PYC 2027 — Payment Confirmed! (${confNum})`,
     htmlContent: emailHtml
   };
 
   await apiInstance.sendTransacEmail(sendSmtpEmail);
-  console.log('Approval receipt email sent to:', registrationData.email);
+  console.log('Approval receipt email sent:', registrationData.id);
 }
 
 
@@ -286,7 +288,7 @@ async function sendRejectionEmail(registrationData) {
       </ul>
       <p style="font-size:15px;color:#555;line-height:1.6;"><strong>What to do next:</strong> Please resubmit your payment proof using the link below. Make sure the screenshot clearly shows the transaction amount, date, and reference number.</p>
       <div style="text-align:center;margin:25px 0;">
-        <a href="https://philippineyouthforchrist.org/resubmit-payment" style="display:inline-block;background:#d4a556;color:#1a2332;padding:14px 30px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;">Resubmit Payment Proof</a>
+        <a href="${process.env.URL || 'https://philippineyouthforchrist.org'}/resubmit-payment" style="display:inline-block;background:#d4a556;color:#1a2332;padding:14px 30px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;">Resubmit Payment Proof</a>
       </div>
       <p style="font-size:14px;color:#888;">Your registration number: <strong>${confNum}</strong></p>
     </div>
@@ -299,12 +301,12 @@ async function sendRejectionEmail(registrationData) {
   const sendSmtpEmail = {
     to: [{ email: registrationData.email, name: name }],
     sender: { name: 'PYC 2027', email: process.env.BREVO_FROM_EMAIL || 'noreply@philippineyouthforchrist.org' },
-    subject: `PYC 2027 — Payment Not Verified (${confNum})`,
+    subject: `${testTag(registrationData)}PYC 2027 — Payment Not Verified (${confNum})`,
     htmlContent: emailHtml
   };
 
   await apiInstance.sendTransacEmail(sendSmtpEmail);
-  console.log('Rejection email sent to:', registrationData.email);
+  console.log('Rejection email sent:', registrationData.id);
 }
 
 // PYC CORRECTION EMAIL — apology + corrected confirmation number + full receipt.
@@ -383,7 +385,7 @@ async function sendPycCorrectionEmail(registrationData, hasMinorInGroup) {
       <p style="font-size:15px;color:#555;line-height:1.6;">See you in Davao! We will announce the exact venue on our <a href="https://www.facebook.com/share/1D9PJw6wkq/?mibextid=wwXIfr" style="color:#946414;">Facebook</a> and <a href="https://www.instagram.com/philippineyouthforchrist?igsh=c2Q0MjAwbWh1cXZ2" style="color:#946414;">Instagram</a> pages.</p>
       ${receiptCard}
       <p style="font-size:15px;color:#555;line-height:1.6;margin-top:25px;"><strong>Important:</strong> Please bring a valid ID for on-site check-in.</p>
-      ${showWaiverReminder ? '<div style="margin-top:20px;padding:18px;background:#fff3cd;border-left:4px solid #f39c12;border-radius:4px;"><p style="font-size:15px;color:#333;margin:0 0 8px;"><strong>Minor Waiver Required</strong></p><p style="font-size:14px;color:#555;line-height:1.6;margin:0;">Since there is a registrant under 18 in this registration, a signed and printed <strong>Minor Waiver Form</strong> must be brought to the conference and submitted to the organizers upon check-in. Please download the waiver below if you need another copy:</p><p style="margin:12px 0 0;"><a href="https://philippineyouthforchrist.org/PYC_2026_Minor_Waiver.pdf" style="color:#d4a556;font-weight:600;text-decoration:underline;">Download Minor Waiver Form</a></p></div>' : ''}
+      ${showWaiverReminder ? '<div style="margin-top:20px;padding:18px;background:#fff3cd;border-left:4px solid #f39c12;border-radius:4px;"><p style="font-size:15px;color:#333;margin:0 0 8px;"><strong>Minor Waiver Required</strong></p><p style="font-size:14px;color:#555;line-height:1.6;margin:0;">Since there is a registrant under 18 in this registration, a signed and printed <strong>Minor Waiver Form</strong> must be brought to the conference and submitted to the organizers upon check-in. Please download the waiver below if you need another copy:</p><p style="margin:12px 0 0;"><a href="' + (process.env.URL || 'https://philippineyouthforchrist.org') + '/PYC_2026_Minor_Waiver.pdf" style="color:#d4a556;font-weight:600;text-decoration:underline;">Download Minor Waiver Form</a></p></div>' : ''}
       <p style="font-size:15px;color:#555;line-height:1.6;margin-top:25px;">Thank you for your patience, and our apologies for any confusion.</p>
       <p style="font-size:15px;color:#555;line-height:1.6;margin-top:10px;">Blessings,<br><strong>Registration Team</strong></p>
     </div>
@@ -397,12 +399,12 @@ async function sendPycCorrectionEmail(registrationData, hasMinorInGroup) {
   const sendSmtpEmail = {
     to: [{ email: registrationData.email, name: name }],
     sender: { name: 'PYC 2027', email: process.env.BREVO_FROM_EMAIL || 'noreply@philippineyouthforchrist.org' },
-    subject: `PYC 2027 — Your Corrected Confirmation Number (${confNum})`,
+    subject: `${testTag(registrationData)}PYC 2027 — Your Corrected Confirmation Number (${confNum})`,
     htmlContent: emailHtml
   };
 
   await apiInstance.sendTransacEmail(sendSmtpEmail);
-  console.log('PYC correction email sent to:', registrationData.email, confNum);
+  console.log('PYC correction email sent:', registrationData.id);
 }
 
 module.exports = { sendConfirmationEmail, sendApprovalReceiptEmail, sendRejectionEmail, sendPycCorrectionEmail };

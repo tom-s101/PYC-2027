@@ -44,7 +44,7 @@ exports.handler = async (event) => {
   }
 
   let b;
-  try { b = JSON.parse(event.body || '{}'); } catch (e) { return reply(400, { error: 'Invalid request.' }); }
+  try { b = JSON.parse(event.body || '{}') || {}; } catch (e) { return reply(400, { error: 'Invalid request.' }); }
 
   // Spam trap: real people never see or fill the "website" field.
   if (str(b.website)) return reply(200, { success: true });
@@ -142,7 +142,7 @@ exports.handler = async (event) => {
                 <p style="margin:18px 0 6px;font-weight:600;">Available</p>
                 <p style="margin:0;color:#6e6e73;">${dayNames.map(escapeHtml).join('<br>')}</p>
                 <p style="margin-top:22px;">Volunteers still need to register for the conference.${REGISTRATION.open
-                  ? ` If you haven&rsquo;t yet: <a href="https://philippineyouthforchrist.org/register-v2" style="color:#946414;">register here</a>.`
+                  ? ` If you haven&rsquo;t yet: <a href="${process.env.URL || 'https://philippineyouthforchrist.org'}/register-v2" style="color:#946414;">register here</a>.`
                   : " Registration opens soon, and we will announce it on our website and Facebook page."}</p>
                 <p style="margin-top:22px;">Blessings,<br><strong>The PYC Team</strong></p>
               </div>

@@ -1,6 +1,12 @@
+const { REAL_NUMBERS_BELOW, isTest, testTag } = require('./test-mode');
 const { createClient } = require('@supabase/supabase-js');
-const { createClient: createImageClient } = require('@supabase/supabase-js');
+const { isRateLimited } = require('./abuse-guard');
+const { readImage } = require('./image-check');
 const SibApiV3Sdk = require('sib-api-v3-sdk');
+
+// Only a payment that was turned down (or never had a screenshot) can get a new one. A record that
+// is being reviewed, Paid, Volunteer or Cancelled is never touched from here.
+const CAN_RESUBMIT = ['Rejected', 'Resubmitted', 'Pending'];
 
 exports.handler = async (event, context) => {
   // Add CORS headers
@@ -22,8 +28,12 @@ exports.handler = async (event, context) => {
     };
   }
 
+  if (isRateLimited(event, 'resubmit', 6, 10 * 60 * 1000)) {
+    return { statusCode: 429, headers, body: JSON.stringify({ error: 'Too many tries. Please wait a few minutes.' }) };
+  }
+
   try {
-    const { firstName, lastName, email, imageBase64, fileName, transactionReference } = JSON.parse(event.body);
+    const { firstName, lastName, email, imageBase64, transactionReference } = JSON.parse(event.body);
 
     if (!firstName || !lastName || !email || !imageBase64) {
       return {
@@ -32,6 +42,9 @@ exports.handler = async (event, context) => {
         body: JSON.stringify({ error: 'Missing required fields' })
       };
     }
+
+    const img = readImage(imageBase64);
+    if (img.error) return { statusCode: img.status, headers, body: JSON.stringify({ error: img.error }) };
 
     const supabase = createClient(
       process.env.SUPABASE_URL,
@@ -51,7 +64,7 @@ exports.handler = async (event, context) => {
       norm(r.email) === norm(email) && norm(r.first_name) === norm(firstName) && norm(r.last_name) === norm(lastName));
 
     if (fetchError || registrations.length === 0) {
-      if (fetchError) console.error('Fetch error:', fetchError);
+      if (fetchError) console.error('Fetch error:', fetchError && fetchError.message);
       return {
         statusCode: 404,
         headers,
@@ -60,44 +73,34 @@ exports.handler = async (event, context) => {
     }
 
     // Registered more than once? Use the one whose payment isn't approved yet.
-    const registration = registrations.find(r => r.payment_status !== 'Paid') || registrations[0];
+    const registration = registrations.find(r => CAN_RESUBMIT.includes(r.payment_status)) || registrations[0];
 
-    // Check if payment is already approved
-    if (registration.payment_status === 'Paid') {
+    if (!CAN_RESUBMIT.includes(registration.payment_status)) {
       return {
         statusCode: 400,
         headers,
-        body: JSON.stringify({ error: 'Payment already approved. No resubmission needed.' })
+        body: JSON.stringify({ error: 'This registration doesn\'t need a new screenshot. Please contact the PYC team if you think it does.' })
       };
     }
 
     // Upload image to Supabase Storage
-    const imageData = imageBase64.replace(/^data:image\/\w+;base64,/, '');
-    const buffer = Buffer.from(imageData, 'base64');
-    // Storage refuses names with special characters (Mac and iPhone screenshots have them).
-    const safeName = String(fileName || 'proof.jpg').replace(/[^A-Za-z0-9._-]+/g, '-').slice(-80);
-    const uniqueFileName = `${registration.id}-${Date.now()}-${safeName}`;
-    
-    const imageClient = createImageClient(
-      process.env.SUPABASE_URL,
-      process.env.SUPABASE_SERVICE_KEY
-    );
+    const uniqueFileName = `${isTest(registration) ? 'payment-proofs/test-' : ''}${registration.id}-${Date.now()}.${img.ext}`;
 
-    const { data: uploadData, error: uploadError } = await imageClient
+    const { error: uploadError } = await supabase
       .storage
       .from('payment-proofs')
-      .upload(uniqueFileName, buffer, {
-        contentType: 'image/jpeg',
+      .upload(uniqueFileName, img.buffer, {
+        contentType: img.mime,
         cacheControl: '3600'
       });
 
     if (uploadError) {
-      console.error('Upload error:', uploadError);
+      console.error('Upload error:', uploadError && uploadError.message);
       throw new Error('Failed to upload image: ' + uploadError.message);
     }
 
     // Get public URL
-    const { data: urlData } = imageClient
+    const { data: urlData } = supabase
       .storage
       .from('payment-proofs')
       .getPublicUrl(uniqueFileName);
@@ -106,7 +109,7 @@ exports.handler = async (event, context) => {
     const updateData = {
       payment_proof_url: urlData.publicUrl,
       payment_status: 'Resubmitted',
-      transaction_reference: transactionReference || null
+      transaction_reference: String(transactionReference || '').replace(/[<>]/g, '').trim().slice(0, 100) || null
     };
 
     if (registration.group_id) {
@@ -114,10 +117,11 @@ exports.handler = async (event, context) => {
       const { error: updateError } = await supabase
         .from('registrations')
         .update(updateData)
-        .eq('group_id', registration.group_id);
+        .eq('group_id', registration.group_id)
+        .in('payment_status', CAN_RESUBMIT);
 
       if (updateError) {
-        console.error('Update error:', updateError);
+        console.error('Update error:', updateError && updateError.message);
         throw new Error('Failed to update registration: ' + updateError.message);
       }
     } else {
@@ -127,7 +131,7 @@ exports.handler = async (event, context) => {
         .eq('id', registration.id);
 
       if (updateError) {
-        console.error('Update error:', updateError);
+        console.error('Update error:', updateError && updateError.message);
         throw new Error('Failed to update registration: ' + updateError.message);
       }
     }
@@ -135,7 +139,9 @@ exports.handler = async (event, context) => {
     // Ensure confirmation_number exists before emailing
     if (!registration.confirmation_number) {
       try {
-        const { data: allNums } = await supabase.from('registrations').select('confirmation_number').not('confirmation_number', 'is', null);
+        const { data: allNums } = await supabase.from('registrations').select('confirmation_number').not('confirmation_number', 'is', null)
+          .lt('confirmation_number', REAL_NUMBERS_BELOW) // test sign-ups have their own numbers
+          .order('confirmation_number', { ascending: false }).limit(1000);
         let nextNum = 1;
         if (allNums) { allNums.forEach(r => { const p = parseInt((r.confirmation_number||'').replace('PYC-',''),10); if (!isNaN(p) && p >= nextNum) nextNum = p + 1; }); }
         registration.confirmation_number = 'PYC-' + String(nextNum).padStart(4, '0');
@@ -147,7 +153,7 @@ exports.handler = async (event, context) => {
     try {
       await sendResubmissionEmail(registration);
     } catch (emailError) {
-      console.error('Email error:', emailError);
+      console.error('Email error:', emailError && emailError.message);
       // Don't fail resubmission if email fails
     }
 
@@ -156,19 +162,17 @@ exports.handler = async (event, context) => {
       headers,
       body: JSON.stringify({
         success: true,
-        message: 'Payment proof resubmitted successfully! We will review it shortly.',
-        registrationId: registration.id
+        message: 'Payment proof resubmitted successfully! We will review it shortly.'
       })
     };
 
   } catch (error) {
-    console.error('Resubmit payment error:', error);
+    console.error('Resubmit payment error:', error.message);
     return {
       statusCode: 500,
       headers,
       body: JSON.stringify({
-        error: 'Failed to resubmit payment',
-        message: error.message
+        error: 'Something went wrong. Please try again in a moment.'
       })
     };
   }
@@ -246,7 +250,7 @@ async function sendResubmissionEmail(registration) {
 </head>
 <body>
   <div class="container">
-    <img src="https://philippineyouthforchrist.org/img/worship.jpg" alt="PYC 2027" class="banner-image">
+    <img src="${process.env.URL || 'https://philippineyouthforchrist.org'}/img/worship.jpg" alt="PYC 2027" class="banner-image">
     <div class="header">
       <p style="color: #f5f5f5 !important;">June 2-6 • Davao, Mindanao • Venue to be announced</p>
     </div>
@@ -289,7 +293,7 @@ async function sendResubmissionEmail(registration) {
   
   sendSmtpEmail.sender = {
     name: 'Philippine Youth for Christ',
-    email: 'noreply@philippineyouthforchrist.org'
+    email: process.env.BREVO_FROM_EMAIL || 'noreply@philippineyouthforchrist.org'
   };
   
   sendSmtpEmail.to = [{
@@ -297,7 +301,7 @@ async function sendResubmissionEmail(registration) {
     name: `${registration.first_name} ${registration.last_name}`
   }];
   
-  sendSmtpEmail.subject = `Payment Resubmitted - Under Review (${registration.confirmation_number || registration.id})`;
+  sendSmtpEmail.subject = `${testTag(registration)}Payment Resubmitted - Under Review (${registration.confirmation_number || registration.id})`;
   sendSmtpEmail.htmlContent = emailHtml;
 
   await apiInstance.sendTransacEmail(sendSmtpEmail);

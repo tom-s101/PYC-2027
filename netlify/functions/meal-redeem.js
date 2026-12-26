@@ -1,4 +1,5 @@
 const { createClient } = require('@supabase/supabase-js');
+const { REAL_NUMBERS_BELOW } = require('./test-mode');
 const { validateAdminSession, extractSessionToken, unauthorizedResponse } = require('./admin-auth-helper');
 
 /**
@@ -51,6 +52,7 @@ exports.handler = async (event) => {
 
   const session = await validateAdminSession(extractSessionToken(event));
   if (!session.valid) return unauthorizedResponse(headers);
+  if (!['admin', 'checkin'].includes(session.role)) return reply(403, { error: 'This login can\'t open the meal check.' });
 
   const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_KEY);
   const q = event.queryStringParameters || {};
@@ -64,7 +66,9 @@ exports.handler = async (event) => {
       let from = 0;
       while (true) {
         const { data, error } = await supabase.from('meal_redemptions')
-          .select('meal_plan').eq('meal_slot', slot.id).range(from, from + 999);
+          .select('meal_plan').eq('meal_slot', slot.id)
+          .lt('confirmation_number', REAL_NUMBERS_BELOW) // test sign-ups don't count
+          .range(from, from + 999);
         if (error) throw error;
         (data || []).forEach(r => {
           counts.total += 1;
@@ -80,7 +84,7 @@ exports.handler = async (event) => {
     if (event.httpMethod !== 'POST') return reply(405, { error: 'Method not allowed' });
 
     let body;
-    try { body = JSON.parse(event.body || '{}'); } catch (e) { return reply(400, { error: 'Invalid request.' }); }
+    try { body = JSON.parse(event.body || '{}') || {}; } catch (e) { return reply(400, { error: 'Invalid request.' }); }
     const slot = MEAL_SLOTS.find(s => s.id === body.mealSlot);
     if (!slot) return reply(400, { error: 'Pick the meal first.' });
     const code = normalizeCode(body.code);

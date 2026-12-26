@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" data-hold="lodging">
 <head>
-    <script src="/registration-switch.js?v=2"></script>
+    <script src="/registration-switch.js?v=3"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="format-detection" content="telephone=no">
@@ -294,7 +294,6 @@
         const cartJson = sessionStorage.getItem('accommCart');
         const cartItems = cartJson ? JSON.parse(cartJson) : [];
         const totalAmount = parseFloat(sessionStorage.getItem('accommTotalAmount')) || 0;
-        const cartRegId = sessionStorage.getItem('accommRegistrationId') || '';
         const cartName = sessionStorage.getItem('accommRegistrantName') || '';
         const cartEmail = sessionStorage.getItem('accommRegistrantEmail') || '';
         // Legacy single-item support
@@ -409,8 +408,7 @@
                         body: JSON.stringify({
                             reservationId: reservationId || null,
                             cartItems: cartItems.length > 0 ? cartItems : null,
-                            registrationId: cartRegId || null,
-                            registrantName: cartName || null,
+                            ownPyc: sessionStorage.getItem('accommLookupPyc') || '',
                             registrantEmail: cartEmail || null,
                             imageBase64: ev.target.result,
                             fileName: file.name,

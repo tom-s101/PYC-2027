@@ -20,9 +20,9 @@ const { createClient } = require('@supabase/supabase-js');
 //   }
 
 exports.handler = async (event) => {
-  // Admin login required: reject calls without a valid admin session token.
+  // Staff login required; the list says which logins may use this (admin only when there is no list).
   if (event.httpMethod !== 'OPTIONS') {
-    const denied = await requireAdmin(event);
+    const denied = await requireAdmin(event, ['admin', 'accommodation']);
     if (denied) return denied;
   }
   const headers = {
@@ -136,7 +136,7 @@ exports.handler = async (event) => {
       })
     };
   } catch (err) {
-    console.error('admin-registrant-details error:', err);
+    console.error('admin-registrant-details error:', err && err.message);
     return { statusCode: 500, headers, body: JSON.stringify({ error: 'Server error' }) };
   }
 };

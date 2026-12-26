@@ -1,152 +1,61 @@
 const { createClient } = require('@supabase/supabase-js');
+const { isRateLimited } = require('./abuse-guard');
+const { withLodgingOpen, findOwn, findCompanion, fullName } = require('./lodging-guard');
+const { activeRequests, isIn } = require('./roommate-requests');
 
-exports.handler = async (event) => {
-  const headers = {
-    'Access-Control-Allow-Origin': 'https://philippineyouthforchrist.org',
-    'Access-Control-Allow-Headers': 'Content-Type',
-    'Content-Type': 'application/json'
-  };
+/**
+ * Saves a roommate request (up to 3 people). Needs the requester's email + PYC number, and
+ * each roommate's full name + PYC number. Names, genders and ids are read from the
+ * registrations, never taken from the browser.
+ */
+const headers = { 'Access-Control-Allow-Origin': 'https://philippineyouthforchrist.org', 'Access-Control-Allow-Headers': 'Content-Type', 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
+const reply = (statusCode, body) => ({ statusCode, headers, body: JSON.stringify(body) });
 
+exports.handler = withLodgingOpen(async (event) => {
   if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers, body: '' };
-  if (event.httpMethod !== 'POST') return { statusCode: 405, headers, body: JSON.stringify({ error: 'Method not allowed' }) };
-
+  if (event.httpMethod !== 'POST') return reply(405, { error: 'Method not allowed' });
+  if (isRateLimited(event, 'roommate-submit', 10, 10 * 60 * 1000)) return reply(429, { error: 'Too many tries. Please wait a few minutes.' });
   try {
-    const parsed = JSON.parse(event.body);
-    const { registrationId, requesterName, requesterEmail, requesterPyc, requesterGender, requestedMembers } = parsed;
-
-    // Validate required fields (requesterGender is optional — some delegates didn't
-    // specify their gender during registration; frontend note warns admins/users about
-    // gender-separated dorms in that case)
-    if (!registrationId || !requesterName || !requesterEmail || !requesterPyc) {
-      return { statusCode: 400, headers, body: JSON.stringify({ error: 'Missing required fields.' }) };
-    }
-
-    if (!Array.isArray(requestedMembers) || requestedMembers.length === 0) {
-      return { statusCode: 400, headers, body: JSON.stringify({ error: 'Please add at least one roommate.' }) };
-    }
-
-    if (requestedMembers.length > 3) {
-      return { statusCode: 400, headers, body: JSON.stringify({ error: 'You can request a maximum of 3 roommates.' }) };
-    }
-
-    // Validate all requested members. Gender is optional — some delegates registered
-    // without specifying one. When BOTH sides have a gender specified, they must match.
-    // When either side is null/blank, we allow the add (admin note on frontend warns
-    // users to be careful since dorms are gender-separated).
-    for (const m of requestedMembers) {
-      if (!m.name || !m.pycNumber || !m.registrationId) {
-        return { statusCode: 400, headers, body: JSON.stringify({ error: 'Invalid member data.' }) };
-      }
-      if (m.gender && requesterGender && m.gender !== requesterGender) {
-        return { statusCode: 400, headers, body: JSON.stringify({ error: `Roommate requests must be same gender. ${m.name} is ${m.gender} but you are ${requesterGender}.` }) };
-      }
-    }
+    const b = JSON.parse(event.body || '{}');
+    const asked = Array.isArray(b.requestedMembers) ? b.requestedMembers : [];
+    if (!asked.length) return reply(400, { error: 'Please add at least one roommate.' });
+    if (asked.length > 3) return reply(400, { error: 'You can request a maximum of 3 roommates.' });
 
     const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_KEY);
+    const me = await findOwn(supabase, b.requesterEmail, b.requesterPyc);
+    if (!me) return reply(403, { error: 'Email and PYC number do not match.' });
 
-    // Pre-fetch all registration_ids that currently have CONFIRMED accommodation reservations
-    // (Pending Review, Resubmitted, or Paid — meaning payment proof has been uploaded).
-    // We exclude 'Pending' because that means the reservation was created but proof was
-    // never uploaded — likely abandoned. We also exclude Rejected/Cancelled.
-    // This prevents abandoned or rejected reservations from permanently blocking other
-    // users from requesting the same members.
-    const { data: validReservations } = await supabase
-      .from('accommodation_reservations')
-      .select('registration_id')
-      .in('payment_status', ['Pending Review', 'Resubmitted', 'Paid']);
-
-    const validRegIds = new Set((validReservations || []).map(r => r.registration_id).filter(Boolean));
-
-    // Check if requester already has an active request (self-check — keep as-is,
-    // so user can't spam requests even if their reservation lapsed)
-    const { data: existing } = await supabase
-      .from('roommate_requests')
-      .select('id')
-      .eq('requester_registration_id', registrationId)
-      .eq('status', 'Active');
-
-    if (existing && existing.length > 0) {
-      return { statusCode: 400, headers, body: JSON.stringify({ error: 'You already have an active roommate request. Cancel it first to make a new one.' }) };
+    const people = [];
+    for (const m of asked) {
+      const r = await findCompanion(supabase, m && m.name, m && m.pycNumber);
+      if (!r || r.id === me.id || people.some(p => p.id === r.id)) return reply(400, { error: 'Please check the names and PYC numbers of your roommates.' });
+      if (me.gender && r.gender && me.gender !== r.gender) return reply(400, { error: 'Roommates must be the same gender.' });
+      people.push(r);
     }
 
-    // Check if requester has been requested by someone else
-    // Only consider requests whose requester has a valid reservation.
-    const { data: allRequestsRaw } = await supabase
-      .from('roommate_requests')
-      .select('requester_name, requester_registration_id, requested_members')
-      .eq('status', 'Active');
-
-    // Filter to only requests from requesters with valid reservations
-    const allRequests = (allRequestsRaw || []).filter(r => validRegIds.has(r.requester_registration_id));
-
-    for (const req of allRequests) {
-      const members = Array.isArray(req.requested_members) ? req.requested_members : [];
-      for (const m of members) {
-        if (m.pycNumber && m.pycNumber.toUpperCase() === requesterPyc.toUpperCase()) {
-          return { statusCode: 400, headers, body: JSON.stringify({ error: `${req.requester_name} has already requested you as a roommate. You cannot make a separate request.` }) };
-        }
-      }
+    const { all, blocking } = await activeRequests(supabase);
+    if (all.some(r => r.requester_pyc === me.confirmation_number)) {
+      return reply(400, { error: 'You already have an active roommate request. Cancel it first to make a new one.' });
     }
-
-    // Check that none of the requested members have already made their own request
-    // (only block if their request is backed by a valid reservation)
-    for (const m of requestedMembers) {
-      const { data: memberReq } = await supabase
-        .from('roommate_requests')
-        .select('id, requester_name, requester_registration_id')
-        .eq('requester_pyc', m.pycNumber.toUpperCase())
-        .eq('status', 'Active');
-
-      const activeMemberReq = (memberReq || []).filter(r => validRegIds.has(r.requester_registration_id));
-      if (activeMemberReq.length > 0) {
-        return { statusCode: 400, headers, body: JSON.stringify({ error: `${m.name} has already made their own roommate request. They need to cancel theirs first, or you can ask them to include you in their request.` }) };
-      }
+    if (blocking.some(r => isIn(r, me.confirmation_number))) {
+      return reply(400, { error: 'Someone has already requested you as a roommate. You cannot make a separate request.' });
     }
+    const taken = people.find(p => blocking.some(r => isIn(r, p.confirmation_number)));
+    if (taken) return reply(400, { error: fullName(taken) + ' is already in a roommate group.' });
 
-    // Check that none of the requested members have been requested by someone else
-    // (already using filtered allRequests — so stale requests are ignored)
-    for (const m of requestedMembers) {
-      for (const req of allRequests) {
-        const members = Array.isArray(req.requested_members) ? req.requested_members : [];
-        for (const rm of members) {
-          if (rm.pycNumber && rm.pycNumber.toUpperCase() === m.pycNumber.toUpperCase()) {
-            return { statusCode: 400, headers, body: JSON.stringify({ error: `${m.name} has already been requested by ${req.requester_name}. They can only be in one roommate group.` }) };
-          }
-        }
-      }
-    }
-
-    // All validations passed — insert the request
-    const { data: inserted, error: insertErr } = await supabase
-      .from('roommate_requests')
-      .insert({
-        requester_registration_id: registrationId,
-        requester_name: requesterName,
-        requester_email: requesterEmail,
-        requester_pyc: requesterPyc.toUpperCase(),
-        requester_gender: requesterGender,
-        requested_members: requestedMembers,
-        status: 'Active'
-      })
-      .select()
-      .single();
-
-    if (insertErr) {
-      console.error('Insert error:', insertErr);
-      return { statusCode: 500, headers, body: JSON.stringify({ error: 'Failed to save roommate request.' }) };
-    }
-
-    return {
-      statusCode: 200,
-      headers,
-      body: JSON.stringify({
-        success: true,
-        message: 'Roommate request submitted successfully!',
-        requestId: inserted.id
-      })
-    };
+    const { data: saved, error } = await supabase.from('roommate_requests').insert({
+      requester_registration_id: me.id,
+      requester_name: fullName(me),
+      requester_email: me.email,
+      requester_pyc: me.confirmation_number,
+      requester_gender: me.gender,
+      requested_members: people.map(p => ({ name: fullName(p), pycNumber: p.confirmation_number, registrationId: p.id, gender: p.gender })),
+      status: 'Active'
+    }).select('id').single();
+    if (error) throw new Error(error.message);
+    return reply(200, { success: true, message: 'Roommate request submitted successfully!', requestId: saved.id });
   } catch (err) {
-    console.error('Submit roommate request error:', err);
-    return { statusCode: 500, headers, body: JSON.stringify({ error: 'Server error.' }) };
+    console.error('Submit roommate request error:', err.message);
+    return reply(500, { error: 'Server error.' });
   }
-};
+});

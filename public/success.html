@@ -677,21 +677,7 @@
                 previewEl.innerHTML = 'I am #' + displayNum + ' to register for PYC 2027!<br>June 2-6, 2027 · Davao, Mindanao<br><br>Register now 👉 philippineyouthforchrist.org<br>@Philippine Youth for Christ';
             }
         }
-        const normalizedName = registrantName.toLowerCase().trim();
-        const specialMessageSeenKey = `specialMessageSeen_${normalizedName.replace(/\s+/g, '_')}`;
-        const specialMessageSeen = sessionStorage.getItem(specialMessageSeenKey);
-        const shouldSeeSpecialMessage = sessionStorage.getItem('shouldSeeSpecialMessage');
-        const specialPeople = ['marissa imperio', 'larry fam', 'jerald perlas', 'kevin perlas', 'lyka famorcan'];
-        const isSpecialPerson = specialPeople.includes(normalizedName);
-        
-        // If special person hasn't seen their message, redirect them
-        if ((shouldSeeSpecialMessage === 'true' || isSpecialPerson) && specialMessageSeen !== 'true') {
-            const nameParts = registrantName.trim().split(' ');
-            const firstName = nameParts[0] || '';
-            const lastName = nameParts.slice(1).join(' ') || '';
-            window.location.href = `/special-welcome?firstName=${encodeURIComponent(firstName)}&lastName=${encodeURIComponent(lastName)}`;
-        }
-        
+
         // Check if user volunteered and show appropriate message
         const isVolunteer = sessionStorage.getItem('isVolunteer');
         

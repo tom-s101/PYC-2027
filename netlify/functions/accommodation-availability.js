@@ -28,7 +28,7 @@ exports.handler = async (event, context) => {
       body: JSON.stringify({ success: true, accommodations: data })
     };
   } catch (error) {
-    console.error('Availability error:', error);
+    console.error('Availability error:', error && error.message);
     return {
       statusCode: 500,
       headers,

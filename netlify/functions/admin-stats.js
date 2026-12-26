@@ -1,8 +1,9 @@
+const { isTest } = require('./test-mode');
 const { requireAdmin } = require('./admin-auth-helper');
 const { createClient } = require('@supabase/supabase-js');
 
 exports.handler = async (event, context) => {
-  // Admin login required: reject calls without a valid admin session token.
+  // Staff login required; the list says which logins may use this (admin only when there is no list).
   if (event.httpMethod !== 'OPTIONS') {
     const denied = await requireAdmin(event);
     if (denied) return denied;
@@ -32,7 +33,7 @@ exports.handler = async (event, context) => {
         .select('*')
         .range(from, from + PAGE - 1);
       if (error) {
-        console.error('Stats error:', error);
+        console.error('Stats error:', error && error.message);
         throw new Error('Failed to fetch statistics: ' + error.message);
       }
       const batch = data || [];
@@ -41,6 +42,8 @@ exports.handler = async (event, context) => {
       from += PAGE;
       if (from > 100000) break;
     }
+
+    registrations = registrations.filter(r => !isTest(r)); // staff test sign-ups don't count
 
     // Calculate statistics
     // "total" = people who have SUBMITTED payment proof (Paid + Pending Review).
@@ -78,7 +81,7 @@ exports.handler = async (event, context) => {
         '6th': paid.filter(r => r.pyc_count === '6th').length,
         '7th+': paid.filter(r => r.pyc_count === '7th+').length
       },
-      // Age keys match the values stored in the DB (from register.html select options).
+      // Age keys match the values stored in the DB (from the sign-up form's options).
       ageGroups: {
         '0-8':   paid.filter(r => r.age === '0-8').length,
         '9-13':  paid.filter(r => r.age === '9-13').length,
@@ -114,7 +117,7 @@ exports.handler = async (event, context) => {
     };
 
   } catch (error) {
-    console.error('Admin stats error:', error);
+    console.error('Admin stats error:', error && error.message);
     return {
       statusCode: 500,
       body: JSON.stringify({

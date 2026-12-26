@@ -1,13 +1,15 @@
 const { createClient } = require('@supabase/supabase-js');
+const { isRateLimited } = require('./abuse-guard');
+const { withLodgingOpen, findOwn, findCompanion, fullName } = require('./lodging-guard');
 
 const TOTAL_CANOPIES = 10;
 const TENTS_PER_CANOPY = 40;
 
 // Accommodation reservations (including tents) close: end of May 22, 2026
-// Philippine Time (11:59 PM PHT) = May 22 15:59 UTC. Fully server-side.
+// Philippine Time (11:59 PM PHT) = May 22 15:59 UTC. Set the 2027 date before opening lodging.
 const ACCOMMODATION_CLOSE_AT = Date.UTC(2026, 4, 22, 15, 59, 59);
 
-exports.handler = async (event) => {
+exports.handler = withLodgingOpen(async (event) => {
   const headers = {
     'Access-Control-Allow-Origin': 'https://philippineyouthforchrist.org',
     'Access-Control-Allow-Headers': 'Content-Type',
@@ -23,31 +25,18 @@ exports.handler = async (event) => {
       return { statusCode: 400, headers, body: JSON.stringify({ error: 'Invalid request' }) };
     }
 
-    // ===== ACCOMMODATION CUTOFF CHECK (tents included) =====
-    // Reservations close at the end of May 22, 2026 Philippine Time (11:59 PM PHT).
-    // Fully server-side. Admin-bypass token accepted for late reservations.
+    // ===== CLOSING DATE (tents included) =====
     if (Date.now() >= ACCOMMODATION_CLOSE_AT) {
-      const providedToken = (parsed.adminBypassToken || '').toString();
-      const expectedToken = process.env.ADMIN_REG_BYPASS_TOKEN || '';
-      const bypassOk = expectedToken.length > 0 && providedToken === expectedToken;
-      if (!bypassOk) {
-        return {
-          statusCode: 403,
-          headers,
-          body: JSON.stringify({
-            error: 'Accommodation reservations are closed. Reservations ended on May 22, 2026 (Philippine Time). Please contact the PYC team if you need help.',
-            accommodationClosed: true
-          })
-        };
-      }
-      console.log('Admin bypass used for post-close tent reservation');
+      return { statusCode: 403, headers, body: JSON.stringify({
+        error: 'Lodging reservations are closed. Please contact the PYC team if you need help.', accommodationClosed: true
+      }) };
+    }
+    if (isRateLimited(event, 'submit-tent', 8, 10 * 60 * 1000)) {
+      return { statusCode: 429, headers, body: JSON.stringify({ error: 'Too many tries. Please wait a few minutes.' }) };
     }
 
-    const { registrationId, registrantName, registrantEmail, tents } = parsed;
+    const { registrantEmail, ownPyc, tents } = parsed;
 
-    if (!registrantEmail || !registrantName) {
-      return { statusCode: 400, headers, body: JSON.stringify({ error: 'Name and email required' }) };
-    }
     if (!tents || !Array.isArray(tents) || tents.length === 0) {
       return { statusCode: 400, headers, body: JSON.stringify({ error: 'At least one tent is required' }) };
     }
@@ -104,14 +93,34 @@ exports.handler = async (event) => {
 
     const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_KEY);
 
+    // Who is asking: email + PYC number must match. Everyone in the tents is read from the
+    // registrations: someone in the same group, or a companion by full name + PYC number.
+    const me = await findOwn(supabase, registrantEmail, ownPyc);
+    if (!me) return { statusCode: 403, headers, body: JSON.stringify({ error: 'Email and PYC number do not match.' }) };
+    if (me.payment_status !== 'Paid' && me.payment_status !== 'Pending Review') {
+      return { statusCode: 403, headers, body: JSON.stringify({ error: 'Please complete your conference registration payment first.' }) };
+    }
+    const registrationId = me.id, registrantName = fullName(me);
+    for (const tent of tents) {
+      const checked = [];
+      for (const m of tent.members) {
+        const r = await findCompanion(supabase, m && m.name, m && m.pycNumber);
+        if (!r || checked.some(c => c.registrationId === r.id)) {
+          return { statusCode: 400, headers, body: JSON.stringify({ error: 'Please check the names and PYC numbers in each tent.' }) };
+        }
+        checked.push({ pycNumber: r.confirmation_number, name: fullName(r), registrationId: r.id });
+      }
+      tent.members = checked;
+    }
+
     // STALE CLEANUP: Delete any old Pending tent reservations from this same email.
     // These are stale records from abandoned reservations — the user is now re-trying.
     // We only delete Pending (no proof uploaded) — never touch Pending Review/Resubmitted/Paid.
-    if (registrantEmail) {
+    {
       const { error: cleanupErr } = await supabase
         .from('tent_reservations')
         .delete()
-        .eq('registrant_email', registrantEmail)
+        .eq('registrant_email', me.email)
         .eq('payment_status', 'Pending');
       if (cleanupErr) {
         console.warn('Stale tent cleanup warning:', cleanupErr.message);
@@ -145,7 +154,7 @@ exports.handler = async (event) => {
             const pyc = String(em.pycNumber).toUpperCase();
             if (MULTI_TENT_WHITELIST.indexOf(pyc) !== -1) continue;
             return { statusCode: 409, headers, body: JSON.stringify({
-              error: `${em.name || em.pycNumber} already has a tent reservation made by ${existing.registrant_name}. They do not need to reserve again.`
+              error: `${em.name || em.pycNumber} already has a tent reservation. They do not need to reserve again.`
             }) };
           }
         }
@@ -240,13 +249,13 @@ exports.handler = async (event) => {
       const { data: newRes, error: insertErr } = await supabase
         .from('tent_reservations')
         .insert([{
-          registration_id: registrationId || null,
+          registration_id: registrationId,
           registrant_name: registrantName,
-          registrant_email: registrantEmail,
+          registrant_email: me.email,
           tent_size: tent.tentSize,
           members: tent.members,
           canopy_number: assignedCanopy,
-          tent_group_type: tent.groupType,
+          tent_group_type: tent.groupType === 'solo' ? null : tent.groupType, // the table has no 'solo' type
           status: 'Active',
           payment_status: 'Pending',
           price_per_person: PRICE_PER_PERSON,
@@ -290,4 +299,4 @@ exports.handler = async (event) => {
     console.error('Submit tent error:', err.message);
     return { statusCode: 500, headers, body: JSON.stringify({ error: 'Server error' }) };
   }
-};
+});

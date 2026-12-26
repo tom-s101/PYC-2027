@@ -14,14 +14,15 @@ Every step below can be done from an iPad (Netlify and Supabase dashboards in Sa
 ## 2. Tables the new features need
 - [ ] Run `sql/03-meal-redemptions.sql` (meal QR page).
 - [ ] Run `add-volunteer-applications-table.sql` (volunteer sign-up page).
+- [ ] Recommended: run `sql/04-login-attempts.sql` so the staff login limit holds across every copy of the server.
 
 ## 2b. Opening registration (now held)
-`public/registration-switch.js` is set to `open: false`: prices show as TBA, the registration and old
-payment pages show "Registration opens soon", and both registration functions refuse new sign-ups.
+`public/registration-switch.js` is set to `open: false`: prices show as TBA, the registration page
+shows "Registration opens soon", and the server refuses new sign-ups except from a logged-in tester.
 The home page, About, volunteer sign-up, resubmit and staff pages stay open.
-- [ ] Set the prices in `register-v2.html`, `submit-registration-with-payment.js`, `email-helper.js` and `priceFrom` in `index.html` (all still hold the old numbers).
-- [ ] Set the 2027 payment accounts, then change `open` to `true`.
-- [ ] Lodging pages have their own `lodgingOpen` switch and still hold 2026 rooms and prices.
+- [ ] Set the prices, dates and 2027 payment accounts in `netlify/functions/registration-settings.js` (still the old ones).
+- [ ] Remove the test sign-ups from the staff test page, then change `open` to `true`.
+- [ ] Lodging pages have their own `lodgingOpen` switch and still hold 2026 rooms, prices, whitelists and closing dates (`submit-tent.js`, `upload-accommodation-proof.js`, `server-time.js`). The waiting list has no table.
 - [ ] Exact venue: set `venue` in `index.html`, then search `public/`, `netlify/functions/` and `docs/policies/` for "enue to be announced" and "exact venue".
 - [ ] Theme: set `theme`, `themeText`, `verse` and `verseRef` in `index.html`. The earlier "Abide" wording is in the git history (commit 07fb770).
 
@@ -29,10 +30,11 @@ The home page, About, volunteer sign-up, resubmit and staff pages stay open.
 The Netlify project `pyc2027` (pyc2027.netlify.app) builds from GitHub but, on Dec 26, 2026, had no
 Supabase settings, so its pages open and nothing can be saved. The sign-up steps below need the
 Supabase, Brevo, Telegram and admin login settings added there first (Project configuration →
-Environment variables). With the real settings, every test below writes to the real database.
+Environment variables; the names are in `env.example`). With the real settings, every test below writes to the real database.
 
-Open the branch's deploy preview on Netlify, then on a phone:
-- [ ] `/register` opens the 2027 form (not the old 2026 one).
+While registration is held, sign in on the staff test page first (admin login); the form then opens in
+Testing mode and everything saved is marked as a test. On a phone:
+- [ ] `/register` without signing in shows "Registration opens soon".
 - [ ] Single registration, adult, vegan, GCash: confirmation email arrives, Telegram alert arrives, PYC number assigned.
 - [ ] Group of 3 with one minor (waiver step shows), vegetarian + no meal, bank transfer.
 - [ ] Tap Submit twice quickly: only one registration is saved.
@@ -43,7 +45,8 @@ Open the branch's deploy preview on Netlify, then on a phone:
 - [ ] `/checkin`: log in, tap "Scan QR code", scan the QR from the approval email, check in.
 - [ ] `/meal`: log in, pick a meal, scan the same QR → green SERVE; scan again → red "Already had this meal".
 - [ ] Reject one test payment, use the resubmit link, approve the resubmission.
-- [ ] Delete the test registrations from the dashboard afterwards.
+- [ ] Log in to every staff page once with its own login (admin, check-in, lodging).
+- [ ] Remove the test sign-ups with the button on the staff test page.
 
 ## 4. Go live
 - [ ] philippineyouthforchrist.org is a different Netlify project that still serves PYC 2026: move the domain to `pyc2027`, or point that project at this repo.
@@ -54,7 +57,7 @@ Open the branch's deploy preview on Netlify, then on a phone:
 
 ## Still waiting on decisions
 - Meal slots for June 2–6 (placeholder list in `netlify/functions/meal-redeem.js`).
-- Registration close date for 2027 (`REGISTRATION_CLOSE_AT` in `submit-registration-with-payment.js`, now none).
+- Registration close date for 2027 (`REGISTRATION_CLOSE_AT` in `registration-settings.js`, now none).
 - Exact venue in Davao, theme and banner (shown as to be announced), and prices (shown as TBA).
 - Accommodation / tents (2026 halls don't apply). If the room assignment tool is used, it can send roommate names to an outside AI service: add that to the Data Privacy notice first.
 - Payment receivers for 2027 (GCash A–D, BDO, BPI).

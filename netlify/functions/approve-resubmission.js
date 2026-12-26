@@ -1,3 +1,4 @@
+const { REAL_NUMBERS_BELOW, testTag } = require('./test-mode');
 const { requireAdmin } = require('./admin-auth-helper');
 const { createClient } = require('@supabase/supabase-js');
 const SibApiV3Sdk = require('sib-api-v3-sdk');
@@ -29,6 +30,7 @@ async function allocatePycNumber(supabase) {
     .from('registrations')
     .select('confirmation_number')
     .not('confirmation_number', 'is', null)
+    .lt('confirmation_number', REAL_NUMBERS_BELOW) // test sign-ups have their own numbers
     .order('confirmation_number', { ascending: false })
     .limit(5); // pull a few in case the very top has a malformed value
 
@@ -84,7 +86,7 @@ async function assignPycToRegistration(supabase, registrationId) {
 }
 
 exports.handler = async (event, context) => {
-  // Admin login required: reject calls without a valid admin session token.
+  // Staff login required; the list says which logins may use this (admin only when there is no list).
   if (event.httpMethod !== 'OPTIONS') {
     const denied = await requireAdmin(event);
     if (denied) return denied;
@@ -132,7 +134,7 @@ exports.handler = async (event, context) => {
       .single();
 
     if (fetchError || !registration) {
-      console.error('Fetch error:', fetchError);
+      console.error('Fetch error:', fetchError && fetchError.message);
       return {
         statusCode: 404,
         headers,
@@ -154,13 +156,13 @@ exports.handler = async (event, context) => {
           .from('registrations')
           .update({ payment_status: 'Paid' })
           .eq('group_id', registration.group_id);
-        if (updateError) { console.error('Update error:', updateError); throw new Error('Failed to approve: ' + updateError.message); }
+        if (updateError) { console.error('Update error:', updateError && updateError.message); throw new Error('Failed to approve: ' + updateError.message); }
       } else {
         const { error: updateError } = await supabase
           .from('registrations')
           .update({ payment_status: 'Paid' })
           .eq('id', registrationId);
-        if (updateError) { console.error('Update error:', updateError); throw new Error('Failed to approve: ' + updateError.message); }
+        if (updateError) { console.error('Update error:', updateError && updateError.message); throw new Error('Failed to approve: ' + updateError.message); }
       }
 
       // Send the same approval email as a first approval: receipt, check-in QR code,
@@ -187,7 +189,7 @@ exports.handler = async (event, context) => {
           } catch (e) { console.error('Resubmission approval email error:', person.id, e.message); }
         }
       } catch (emailError) {
-        console.error('Email error:', emailError);
+        console.error('Email error:', emailError && emailError.message);
       }
 
       return {
@@ -206,20 +208,20 @@ exports.handler = async (event, context) => {
           .from('registrations')
           .update({ payment_status: 'Rejected', payment_proof_url: null })
           .eq('group_id', registration.group_id);
-        if (updateError) { console.error('Update error:', updateError); throw new Error('Failed to reject: ' + updateError.message); }
+        if (updateError) { console.error('Update error:', updateError && updateError.message); throw new Error('Failed to reject: ' + updateError.message); }
       } else {
         const { error: updateError } = await supabase
           .from('registrations')
           .update({ payment_status: 'Rejected', payment_proof_url: null })
           .eq('id', registrationId);
-        if (updateError) { console.error('Update error:', updateError); throw new Error('Failed to reject: ' + updateError.message); }
+        if (updateError) { console.error('Update error:', updateError && updateError.message); throw new Error('Failed to reject: ' + updateError.message); }
       }
 
       // Send rejection email
       try {
         await sendRejectionEmail(registration);
       } catch (emailError) {
-        console.error('Email error:', emailError);
+        console.error('Email error:', emailError && emailError.message);
       }
 
       return {
@@ -233,7 +235,7 @@ exports.handler = async (event, context) => {
     }
 
   } catch (error) {
-    console.error('Process resubmission error:', error);
+    console.error('Process resubmission error:', error && error.message);
     return {
       statusCode: 500,
       headers,
@@ -334,7 +336,7 @@ async function sendRejectionEmail(registration) {
 </head>
 <body>
   <div class="container">
-    <img src="https://philippineyouthforchrist.org/img/worship.jpg" alt="PYC 2027" class="banner-image">
+    <img src="${process.env.URL || 'https://philippineyouthforchrist.org'}/img/worship.jpg" alt="PYC 2027" class="banner-image">
     <div class="header">
       <p style="color: #f5f5f5 !important;">June 2-6 • Davao, Mindanao • Venue to be announced</p>
     </div>
@@ -360,7 +362,7 @@ async function sendRejectionEmail(registration) {
       <p>Please submit a new, clear screenshot of your GCash payment showing the complete transaction details.</p>
 
       <center>
-        <a href="https://philippineyouthforchrist.org/resubmit-payment.html" class="action-button">Resubmit Payment Proof</a>
+        <a href="${process.env.URL || 'https://philippineyouthforchrist.org'}/resubmit-payment.html" class="action-button">Resubmit Payment Proof</a>
       </center>
 
       <p style="margin-top: 30px;"><strong>Your confirmation number:</strong> ${registration.confirmation_number || registration.id}</p>
@@ -386,7 +388,7 @@ async function sendRejectionEmail(registration) {
   
   sendSmtpEmail.sender = {
     name: 'Philippine Youth for Christ',
-    email: 'noreply@philippineyouthforchrist.org'
+    email: process.env.BREVO_FROM_EMAIL || 'noreply@philippineyouthforchrist.org'
   };
   
   sendSmtpEmail.to = [{
@@ -394,7 +396,7 @@ async function sendRejectionEmail(registration) {
     name: `${registration.first_name} ${registration.last_name}`
   }];
   
-  sendSmtpEmail.subject = `Payment Resubmission Required - PYC 2027 (${registration.confirmation_number || registration.id})`;
+  sendSmtpEmail.subject = `${testTag(registration)}Payment Resubmission Required - PYC 2027 (${registration.confirmation_number || registration.id})`;
   sendSmtpEmail.htmlContent = emailHtml;
 
   await apiInstance.sendTransacEmail(sendSmtpEmail);

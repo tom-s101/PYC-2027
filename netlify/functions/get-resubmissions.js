@@ -2,7 +2,7 @@ const { requireAdmin } = require('./admin-auth-helper');
 const { createClient } = require('@supabase/supabase-js');
 
 exports.handler = async (event, context) => {
-  // Admin login required: reject calls without a valid admin session token.
+  // Staff login required; the list says which logins may use this (admin only when there is no list).
   if (event.httpMethod !== 'OPTIONS') {
     const denied = await requireAdmin(event);
     if (denied) return denied;
@@ -42,7 +42,7 @@ exports.handler = async (event, context) => {
       .order('created_at', { ascending: false });
 
     if (error) {
-      console.error('Fetch error:', error);
+      console.error('Fetch error:', error && error.message);
       throw new Error('Failed to fetch resubmissions: ' + error.message);
     }
 
@@ -58,7 +58,7 @@ exports.handler = async (event, context) => {
     };
 
   } catch (error) {
-    console.error('Get resubmissions error:', error);
+    console.error('Get resubmissions error:', error && error.message);
     return {
       statusCode: 500,
       headers,

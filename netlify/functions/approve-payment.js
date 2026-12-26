@@ -1,3 +1,4 @@
+const { REAL_NUMBERS_BELOW } = require('./test-mode');
 const { requireAdmin } = require('./admin-auth-helper');
 const { createClient } = require('@supabase/supabase-js');
 const { sendApprovalReceiptEmail, sendRejectionEmail } = require('./email-helper');
@@ -29,6 +30,7 @@ async function allocateNextPycNumber(supabase) {
     .from('registrations')
     .select('confirmation_number')
     .not('confirmation_number', 'is', null)
+    .lt('confirmation_number', REAL_NUMBERS_BELOW) // test sign-ups have their own numbers
     .order('confirmation_number', { ascending: false })
     .limit(5);
 
@@ -83,7 +85,7 @@ async function assignPycToRegistration(supabase, registrationId) {
 }
 
 exports.handler = async (event, context) => {
-  // Admin login required: reject calls without a valid admin session token.
+  // Staff login required; the list says which logins may use this (admin only when there is no list).
   if (event.httpMethod !== 'OPTIONS') {
     const denied = await requireAdmin(event);
     if (denied) return denied;
@@ -195,9 +197,9 @@ exports.handler = async (event, context) => {
                   }
                   const newConf = await assignPycToRegistration(supabase, m.id);
                   m.confirmation_number = newConf;
-                  console.log('Fixed conf number for', m.first_name, m.last_name, '->', newConf);
+                  console.log('Fixed conf number for', m.id, '->', newConf);
                 } catch (e) {
-                  console.error('Conf fix error for', m.first_name, m.last_name, ':', e.message);
+                  console.error('Conf fix error for', m.id, ':', e.message);
                 }
               }
 
@@ -209,7 +211,7 @@ exports.handler = async (event, context) => {
 
           // Send email to primary
           await sendApprovalReceiptEmail(updatedRecord, hasMinorInGroup);
-          console.log('Primary approval email sent:', updatedRecord.first_name, updatedRecord.last_name, 'conf:', updatedRecord.confirmation_number);
+          console.log('Primary approval email sent:', updatedRecord.confirmation_number);
 
           // Send email to each non-primary group member
           if (updatedRecord.group_id && allGroupMembers.length > 0) {
@@ -219,13 +221,13 @@ exports.handler = async (event, context) => {
             for (const member of nonPrimary) {
               try {
                 await sendApprovalReceiptEmail(member, hasMinorInGroup);
-                console.log('Member email sent:', member.first_name, member.last_name, 'conf:', member.confirmation_number);
-              } catch(e) { console.error('Member email error for', member.first_name, member.last_name, ':', e.message); }
+                console.log('Member email sent:', member.confirmation_number);
+              } catch(e) { console.error('Member email error for', member.id, ':', e.message); }
             }
           }
         }
       } catch (emailError) {
-        console.error('Approval email error:', emailError);
+        console.error('Approval email error:', emailError && emailError.message);
       }
     }
 
@@ -246,7 +248,7 @@ exports.handler = async (event, context) => {
           await sendRejectionEmail(rejectedRecord);
         }
       } catch (emailError) {
-        console.error('Rejection email error:', emailError);
+        console.error('Rejection email error:', emailError && emailError.message);
       }
     }
 
@@ -260,7 +262,7 @@ exports.handler = async (event, context) => {
     };
 
   } catch (error) {
-    console.error('Approve payment error:', error);
+    console.error('Approve payment error:', error && error.message);
     return {
       statusCode: 500,
       headers,

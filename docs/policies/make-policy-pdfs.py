@@ -1,5 +1,5 @@
-# Rebuilds the four policy PDFs in public/. Terms and Refund come from the pop-ups in public/register.html,
-# Code of Conduct and Data Privacy from the two HTML files here. Needs reportlab, fonttools, poppler and the Inter fonts.
+# Rebuilds the four policy PDFs in public/. Terms and Refund come from terms-and-refund.html,
+# Code of Conduct and Data Privacy from the other two HTML files here. Needs reportlab, fonttools, poppler and the Inter fonts.
 import re,html,subprocess,sys
 from html.parser import HTMLParser
 from fontTools.ttLib import TTFont as FT,newTable
@@ -62,8 +62,8 @@ class P(HTMLParser):
         if s.buf is not None: s.buf+=html.escape(d,quote=False)
         if d.strip(): s.text.append(d)
 def modal(src,mid):
-    t=open(src,encoding='utf-8').read(); a=t.index('id="%s"'%mid); a=t.index('<h2>',a); e=t.rindex('</div>') if 'register.html' not in src else t.index('class="policy-modal-overlay"',a); 
-    e=e if 'register.html' not in src else t.rfind('<',0,e); return re.search('<h2>(.*?)</h2>',t[a:]).group(1),t[a:e]
+    t=open(src,encoding='utf-8').read(); a=t.index('id="%s"'%mid); a=t.index('<h2>',a); e=t.rindex('</div>') if 'terms-and-refund' not in src else t.index('class="policy-modal-overlay"',a); 
+    e=e if 'terms-and-refund' not in src else t.rfind('<',0,e); return re.search('<h2>(.*?)</h2>',t[a:]).group(1),t[a:e]
 norm=lambda s:re.sub(r'[\s\u2022]+','',s)
 def make(src,mid,out):
     title,frag=modal(src,mid); title=html.unescape(title); frag=frag.replace('&#8595; Scroll down to continue &#8595;','')
@@ -87,5 +87,5 @@ def make(src,mid,out):
     txt=re.sub(r'Philippine Youth for Christ\s+Page \d+|Page \d+','',txt); src_t=norm(''.join(p.text)); pdf_t=norm(re.sub(r'(?m)^\d\.\s(?=You|For|The org)(?!Your)','',txt)); i=0
     miss=[t for t in p.text if norm(t) not in pdf_t]
     print(out,'pieces',len(p.text),'missing',miss)
-make(R+'register.html','termsModal','terms-of-service.pdf'); make(R+'register.html','refundModal','refund-policy.pdf')
+make(HERE+'/terms-and-refund.html','termsModal','terms-of-service.pdf'); make(HERE+'/terms-and-refund.html','refundModal','refund-policy.pdf')
 make(HERE+'/code-of-conduct.html','conductModal','code-of-conduct.pdf'); make(HERE+'/data-privacy.html','privacyModal','data-privacy.pdf')

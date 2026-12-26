@@ -20,9 +20,9 @@ const { createClient } = require('@supabase/supabase-js');
 //   8. Gender strict match (null gender allowed — it gets mixed in either direction)
 
 exports.handler = async (event) => {
-  // Admin login required: reject calls without a valid admin session token.
+  // Staff login required; the list says which logins may use this (admin only when there is no list).
   if (event.httpMethod !== 'OPTIONS') {
-    const denied = await requireAdmin(event);
+    const denied = await requireAdmin(event, ['admin', 'accommodation']);
     if (denied) return denied;
   }
   const headers = {
@@ -264,7 +264,7 @@ exports.handler = async (event) => {
       })
     };
   } catch (err) {
-    console.error('admin-create-roommate-request error:', err);
+    console.error('admin-create-roommate-request error:', err && err.message);
     return { statusCode: 500, headers, body: JSON.stringify({ error: 'Server error' }) };
   }
 };

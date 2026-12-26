@@ -1,24 +1,11 @@
 const { createClient } = require('@supabase/supabase-js');
 const SibApiV3Sdk = require('sib-api-v3-sdk');
 
-// Rate limiting
-const uploadAttempts = new Map();
-const MAX_UPLOADS = 5;
-const WINDOW_MS = 10 * 60 * 1000;
+const { isRateLimited } = require('./abuse-guard');
+const { withLodgingOpen } = require('./lodging-guard');
+const { readImage } = require('./image-check');
 
-function isRateLimited(ip) {
-  const now = Date.now();
-  const data = uploadAttempts.get(ip);
-  if (!data || now - data.windowStart > WINDOW_MS) {
-    uploadAttempts.set(ip, { count: 1, windowStart: now });
-    return false;
-  }
-  data.count++;
-  return data.count > MAX_UPLOADS;
-}
-
-const ALLOWED_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp'];
-const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+const cleanText = v => String(v || '').replace(/[<>]/g, '').trim().slice(0, 100);
 
 function buildEmailHtml(innerContent, subtitle) {
   return '<!DOCTYPE html><html><head><style>' +
@@ -31,7 +18,7 @@ function buildEmailHtml(innerContent, subtitle) {
     '.info-value{color:#555;}' +
     '.total-bar{background:#d4a556;color:white;padding:15px 20px;margin:20px 0;border-radius:8px;display:flex;justify-content:space-between;font-size:18px;font-weight:bold;}' +
     '</style></head><body><div class="container">' +
-    '<img src="https://philippineyouthforchrist.org/img/worship.jpg" alt="PYC 2027" style="width:100%;display:block;border-radius:10px 10px 0 0;">' +
+    '<img src="' + (process.env.URL || 'https://philippineyouthforchrist.org') + '/img/worship.jpg" alt="PYC 2027" style="width:100%;display:block;border-radius:10px 10px 0 0;">' +
     '<div style="background:linear-gradient(135deg,#1a2332 0%,#2a3f5f 100%);color:#d4a556;padding:20px;text-align:center;">' +
       '<h1 style="margin:0;font-size:28px;letter-spacing:2px;">PYC 2027</h1>' +
       '<p style="color:#f5f5f5;margin:5px 0 0;">' + (subtitle || 'Tenting Reservation') + '</p>' +
@@ -82,7 +69,7 @@ async function sendTentPendingEmail(reservations, registrantName, registrantEmai
   }
 }
 
-exports.handler = async (event) => {
+exports.handler = withLodgingOpen(async (event) => {
   const headers = {
     'Access-Control-Allow-Origin': 'https://philippineyouthforchrist.org',
     'Access-Control-Allow-Headers': 'Content-Type',
@@ -93,8 +80,7 @@ exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') return { statusCode: 405, headers, body: JSON.stringify({ error: 'Method not allowed' }) };
 
   try {
-    const clientIP = event.headers['x-forwarded-for'] || event.headers['client-ip'] || 'unknown';
-    if (isRateLimited(clientIP)) {
+    if (isRateLimited(event, 'tent-proof', 5, 10 * 60 * 1000)) {
       return { statusCode: 429, headers, body: JSON.stringify({ error: 'Too many uploads. Please wait.' }) };
     }
 
@@ -103,7 +89,7 @@ exports.handler = async (event) => {
       return { statusCode: 400, headers, body: JSON.stringify({ error: 'Invalid request' }) };
     }
 
-    const { groupId, imageBase64, fileName, paymentMethod, paymentAccount, transactionReference } = parsed;
+    const { groupId, imageBase64, paymentMethod, paymentAccount, transactionReference } = parsed;
 
     if (!groupId) {
       return { statusCode: 400, headers, body: JSON.stringify({ error: 'Group ID required' }) };
@@ -124,33 +110,33 @@ exports.handler = async (event) => {
       return { statusCode: 404, headers, body: JSON.stringify({ error: 'No reservations found for this group' }) };
     }
 
-    // Validate file
-    const buffer = Buffer.from(imageBase64, 'base64');
-    if (buffer.length > MAX_FILE_SIZE) {
-      return { statusCode: 400, headers, body: JSON.stringify({ error: 'File too large. Max 5MB.' }) };
-    }
-    const fileExtension = (fileName || 'jpg').split('.').pop().toLowerCase();
-    if (!ALLOWED_EXTENSIONS.includes(fileExtension)) {
-      return { statusCode: 400, headers, body: JSON.stringify({ error: 'Invalid file type. JPG, PNG, or WebP only.' }) };
+    // A record that is already approved, cancelled or being reviewed never changes from here.
+    if (reservations.some(r => r.status !== 'Active' || !['Pending', 'Rejected', 'Resubmitted'].includes(r.payment_status))) {
+      return { statusCode: 409, headers, body: JSON.stringify({ error: 'This reservation already has a payment screenshot. Please contact the PYC team if you need to change it.' }) };
     }
 
+    const img = readImage(imageBase64);
+    if (img.error) return { statusCode: img.status, headers, body: JSON.stringify({ error: img.error }) };
+
     // Upload to Supabase storage (same bucket as dorm, with "tent-" prefix in path)
-    const storagePath = 'tent-' + groupId + '.' + fileExtension;
+    const storagePath = 'tent-' + reservations[0].group_id + '-' + Date.now() + '.' + img.ext;
     const { error: uploadErr } = await supabase
       .storage
       .from('payment-proofs')
-      .upload(storagePath, buffer, {
-        contentType: 'image/' + fileExtension,
-        upsert: true
+      .upload(storagePath, img.buffer, {
+        contentType: img.mime,
+        upsert: false
       });
 
     if (uploadErr) {
       console.error('Tent proof upload error:', uploadErr.message);
-      return { statusCode: 500, headers, body: JSON.stringify({ error: 'Failed to upload proof: ' + uploadErr.message }) };
+      return { statusCode: 500, headers, body: JSON.stringify({ error: 'Failed to upload the screenshot. Please try again.' }) };
     }
 
     const { data: urlData } = supabase.storage.from('payment-proofs').getPublicUrl(storagePath);
     const publicUrl = urlData.publicUrl;
+
+    const method = paymentMethod === 'Bank Transfer' ? 'Bank Transfer' : 'GCash';
 
     // Update all tent reservations in this group
     const grandTotal = reservations.reduce(function(s,r){return s + (parseFloat(r.total_amount) || 0);}, 0);
@@ -167,9 +153,9 @@ exports.handler = async (event) => {
         payment_proof_url: publicUrl,
         payment_proof_uploaded_at: new Date().toISOString(),
         payment_status: newStatus,
-        payment_method: paymentMethod || 'GCash',
-        payment_account: paymentAccount || null,
-        transaction_reference: transactionReference || null
+        payment_method: method,
+        payment_account: cleanText(paymentAccount) || null,
+        transaction_reference: cleanText(transactionReference) || null
       })
       .eq('group_id', groupId);
 
@@ -180,7 +166,7 @@ exports.handler = async (event) => {
 
     // Send pending-review email
     const firstRes = reservations[0];
-    await sendTentPendingEmail(reservations, firstRes.registrant_name, firstRes.registrant_email, grandTotal, paymentMethod);
+    await sendTentPendingEmail(reservations, firstRes.registrant_name, firstRes.registrant_email, grandTotal, method);
 
     return {
       statusCode: 200,
@@ -189,12 +175,11 @@ exports.handler = async (event) => {
         success: true,
         message: isResubmission ? 'Payment proof resubmitted. Under review again.' : 'Payment proof uploaded. Your tenting reservation is under review.',
         isResubmission: isResubmission,
-        imageUrl: publicUrl,
         grandTotal: grandTotal
       })
     };
   } catch (err) {
-    console.error('Upload tent proof error:', err);
-    return { statusCode: 500, headers, body: JSON.stringify({ error: 'Server error: ' + err.message }) };
+    console.error('Upload tent proof error:', err.message);
+    return { statusCode: 500, headers, body: JSON.stringify({ error: 'Server error' }) };
   }
-};
+});

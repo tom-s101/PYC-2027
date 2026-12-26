@@ -20,7 +20,7 @@ const VALID_GENDERS = ['Male', 'Female'];
 const VALID_MEAL_PLANS = ['vegan', 'vegetarian', 'none'];
 
 exports.handler = async (event) => {
-  // Admin login required: reject calls without a valid admin session token.
+  // Staff login required; the list says which logins may use this (admin only when there is no list).
   if (event.httpMethod !== 'OPTIONS') {
     const denied = await requireAdmin(event);
     if (denied) return denied;
@@ -219,7 +219,7 @@ exports.handler = async (event) => {
       })
     };
   } catch (err) {
-    console.error('admin-update-registration error:', err);
+    console.error('admin-update-registration error:', err && err.message);
     return { statusCode: 500, headers, body: JSON.stringify({ error: 'Server error: ' + err.message }) };
   }
 };

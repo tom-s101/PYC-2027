@@ -1,10 +1,10 @@
-const { requireAdmin } = require('./admin-auth-helper');
+const { requireAdmin, forRole } = require('./admin-auth-helper');
 const { createClient } = require('@supabase/supabase-js');
 
 exports.handler = async (event, context) => {
-  // Admin login required: reject calls without a valid admin session token.
+  // Staff login required; the list says which logins may use this (admin only when there is no list).
   if (event.httpMethod !== 'OPTIONS') {
-    const denied = await requireAdmin(event);
+    const denied = await requireAdmin(event, ['admin', 'checkin']);
     if (denied) return denied;
   }
   const headers = {
@@ -29,7 +29,8 @@ exports.handler = async (event, context) => {
     }
 
     const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_KEY);
-    const searchTerm = query.trim();
+    // Commas, brackets and quotes have a meaning in the filters below, so they are dropped.
+    const searchTerm = String(query).replace(/[,()"\\]/g, ' ').trim().slice(0, 200);
     let data, error;
 
     // === EMAIL SEARCH ===
@@ -42,7 +43,7 @@ exports.handler = async (event, context) => {
         .limit(50));
 
     // === CONFIRMATION / ID SEARCH ===
-    } else if (searchType === 'confirmation') {
+    } else if (searchType === 'confirmation' || /^PYC-?\d/i.test(searchTerm)) {
       // Try PYC-XXXX confirmation number first
       if (searchTerm.match(/^PYC-/i)) {
         ({ data, error } = await supabase
@@ -150,18 +151,18 @@ exports.handler = async (event, context) => {
     }
 
     if (error) {
-      console.error('Search error:', error);
+      console.error('Search error:', error && error.message);
       throw new Error('Search failed: ' + error.message);
     }
 
     return {
       statusCode: 200,
       headers,
-      body: JSON.stringify({ results: data || [], count: data ? data.length : 0 })
+      body: JSON.stringify({ results: forRole(event, data || []), count: data ? data.length : 0 })
     };
 
   } catch (error) {
-    console.error('Admin search error:', error);
+    console.error('Admin search error:', error && error.message);
     return { statusCode: 500, headers, body: JSON.stringify({ error: 'Search failed', message: error.message }) };
   }
 };

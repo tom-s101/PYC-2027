@@ -11,7 +11,7 @@ const { createClient } = require('@supabase/supabase-js');
 //   POST { registrationId: "uuid" } → returns full details for one person
 
 exports.handler = async (event) => {
-  // Admin login required: reject calls without a valid admin session token.
+  // Staff login required; the list says which logins may use this (admin only when there is no list).
   if (event.httpMethod !== 'OPTIONS') {
     const denied = await requireAdmin(event);
     if (denied) return denied;
@@ -48,7 +48,7 @@ exports.handler = async (event) => {
 
     return await searchRegistrants(supabase, headers, query);
   } catch (err) {
-    console.error('md-registrant-full error:', err);
+    console.error('md-registrant-full error:', err && err.message);
     return { statusCode: 500, headers, body: JSON.stringify({ error: 'Server error' }) };
   }
 };

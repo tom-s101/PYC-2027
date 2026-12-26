@@ -24,12 +24,13 @@
 </script>
 
 <meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Master Dashboard - PYC 2027</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="/vendor/xlsx-0.18.5.full.min.js"></script>
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
@@ -2023,10 +2024,10 @@ async function loadRegProofs() {
     var el = document.getElementById('regProofsContent');
     el.innerHTML = '<div class="loading">Loading payment proofs...</div>';
     try {
-        var r = await fetch('/.netlify/functions/admin-list-all');
+        var r = await fetch('/.netlify/functions/admin-list-all?tests=1');
         var data = await r.json();
         var arr = Array.isArray(data) ? data : [];
-        _regAllCache = arr; // Share cache
+        _regAllCache = arr.filter(function(x) { return !x.is_test; }); // Share cache, without staff tests
         var proofs = arr.filter(function(x) { return x.payment_status === 'Pending Review' && x.payment_proof_url; });
         _regProofsCache = proofs;
         updateBadge('regProofsBadge', proofs.length);
@@ -2055,7 +2056,7 @@ function renderRegProofs(proofs) {
     proofs.forEach(function(p) {
         var acct = p.payment_account === 'A' ? 'GCash - Febie G.' : p.payment_account === 'B' ? 'GCash - Tin C.' : p.payment_account === 'C' ? 'GCash - Maria M.' : p.payment_account === 'D' ? 'GCash - Earl D.' : p.payment_account === 'E' ? 'GCash - Ayesha A.' : p.payment_account === 'BDO' ? 'BDO Bank' : p.payment_account === 'BPI' ? 'BPI Bank' : (p.payment_account || 'N/A');
         h += '<div class="proof-card">';
-        h += '<h3>' + esc(p.first_name) + ' ' + esc(p.last_name) + (p.registration_type === 'group' ? ' <span style="color:var(--secondary-gold);font-size:0.82rem;">(Group)</span>' : '') + '</h3>';
+        h += '<h3>' + (p.is_test ? 'TEST: ' : '') + esc(p.first_name) + ' ' + esc(p.last_name) + (p.registration_type === 'group' ? ' <span style="color:var(--secondary-gold);font-size:0.82rem;">(Group)</span>' : '') + '</h3>';
         h += '<div class="info-line"><strong>Email:</strong> ' + esc(p.email) + '</div>';
         h += '<div class="info-line"><strong>Amount:</strong> ' + fmtMoney(p.total_amount) + '</div>';
         h += '<div class="info-line"><strong>Sent to:</strong> ' + esc(acct) + '</div>';
@@ -2314,7 +2315,7 @@ async function loadRegStats() {
             h += '</div>';
         }
 
-        // Age groups — keys match what register.html stores: '0-8','9-13','14-17','18-25','26-35','36+'
+        // Age groups — keys match what the sign-up form stores: '0-8','9-13','14-17','18-25','26-35','36+'
         if (s.ageGroups) {
             h += '<h3 style="margin-top:24px;margin-bottom:12px;">Age Groups</h3><div class="stats-grid">';
             h += statCard('0-8 yrs', s.ageGroups['0-8']);

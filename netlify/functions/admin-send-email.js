@@ -35,7 +35,7 @@ const EMAIL_RULES = {
 };
 
 exports.handler = async (event) => {
-  // Admin login required: reject calls without a valid admin session token.
+  // Staff login required; the list says which logins may use this (admin only when there is no list).
   if (event.httpMethod !== 'OPTIONS') {
     const denied = await requireAdmin(event);
     if (denied) return denied;
@@ -106,7 +106,7 @@ exports.handler = async (event) => {
           await sendRejectionEmail(reg);
         }
       } catch (sendErr) {
-        console.error('[admin-send-email] send failed:', sendErr);
+        console.error('[admin-send-email] send failed:', sendErr && sendErr.message);
         return { statusCode: 502, headers, body: JSON.stringify({ error: 'Email provider rejected the send: ' + (sendErr.message || 'unknown error') }) };
       }
 
@@ -147,7 +147,7 @@ exports.handler = async (event) => {
         else if (rule.kind === 'accom_approved') await sendApprovedEmail(res);
         else if (rule.kind === 'accom_rejected') await sendRejectedEmail(res);
       } catch (sendErr) {
-        console.error('[admin-send-email] accommodation send failed:', sendErr);
+        console.error('[admin-send-email] accommodation send failed:', sendErr && sendErr.message);
         return { statusCode: 502, headers, body: JSON.stringify({ error: 'Email provider rejected the send: ' + (sendErr.message || 'unknown error') }) };
       }
 
@@ -163,7 +163,7 @@ exports.handler = async (event) => {
     return { statusCode: 500, headers, body: JSON.stringify({ error: 'Unhandled source: ' + rule.source }) };
 
   } catch (e) {
-    console.error('[admin-send-email] error:', e);
+    console.error('[admin-send-email] error:', e && e.message);
     return { statusCode: 500, headers, body: JSON.stringify({ error: e.message || 'Internal error' }) };
   }
 };

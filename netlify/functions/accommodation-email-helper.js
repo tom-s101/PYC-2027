@@ -27,7 +27,7 @@ function getEmailTemplate(innerContent) {
     .social-links a { color: #d4a556; text-decoration: none; margin: 0 10px; }
   </style></head><body>
   <div class="container">
-    <img src="https://philippineyouthforchrist.org/img/worship.jpg" alt="PYC 2027" class="banner-image" style="width:100%;display:block;border-radius:10px 10px 0 0;">
+    <img src="${process.env.URL || 'https://philippineyouthforchrist.org'}/img/worship.jpg" alt="PYC 2027" class="banner-image" style="width:100%;display:block;border-radius:10px 10px 0 0;">
     <div class="header">
       <h1>PYC 2027</h1>
       <p style="color:#f5f5f5;margin:5px 0 0;">Accommodation Reservation</p>
@@ -149,7 +149,7 @@ async function sendApprovedEmail(reservation) {
 
 // Email 3: Payment rejected (with resubmit link)
 async function sendRejectedEmail(reservation) {
-  const siteUrl = 'https://philippineyouthforchrist.org';
+  const siteUrl = process.env.URL || 'https://philippineyouthforchrist.org';
   const resubmitUrl = `${siteUrl}/resubmit-accommodation?id=${reservation.id}`;
   const typeName = TYPE_NAMES[reservation.accommodation_type] || reservation.accommodation_type;
   const confNum = await lookupConfirmationNumber(reservation);
@@ -263,7 +263,7 @@ async function sendRejectedEmailBatch(reservations) {
   if (!reservations || reservations.length === 0) return;
   if (reservations.length === 1) return sendRejectedEmail(reservations[0]);
 
-  const siteUrl = 'https://philippineyouthforchrist.org';
+  const siteUrl = process.env.URL || 'https://philippineyouthforchrist.org';
   const primary = reservations[0];
   const resubmitUrl = `${siteUrl}/resubmit-accommodation?id=${primary.id}`;
   const confNum = await lookupConfirmationNumber(primary);

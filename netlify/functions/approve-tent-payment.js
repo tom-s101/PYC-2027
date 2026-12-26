@@ -13,7 +13,7 @@ function buildEmailHtml(innerContent, subtitle) {
     '.info-value{color:#555;}' +
     '.total-bar{background:#d4a556;color:white;padding:15px 20px;margin:20px 0;border-radius:8px;display:flex;justify-content:space-between;font-size:18px;font-weight:bold;}' +
     '</style></head><body><div class="container">' +
-    '<img src="https://philippineyouthforchrist.org/img/worship.jpg" alt="PYC 2027" style="width:100%;display:block;border-radius:10px 10px 0 0;">' +
+    '<img src="' + (process.env.URL || 'https://philippineyouthforchrist.org') + '/img/worship.jpg" alt="PYC 2027" style="width:100%;display:block;border-radius:10px 10px 0 0;">' +
     '<div style="background:linear-gradient(135deg,#1a2332 0%,#2a3f5f 100%);color:#d4a556;padding:20px;text-align:center;">' +
       '<h1 style="margin:0;font-size:28px;letter-spacing:2px;">PYC 2027</h1>' +
       '<p style="color:#f5f5f5;margin:5px 0 0;">' + (subtitle || 'Tenting Reservation') + '</p>' +
@@ -44,9 +44,9 @@ async function sendEmail(toEmail, toName, subject, innerHtml, subtitle) {
 }
 
 exports.handler = async (event) => {
-  // Admin login required: reject calls without a valid admin session token.
+  // Staff login required; the list says which logins may use this (admin only when there is no list).
   if (event.httpMethod !== 'OPTIONS') {
-    const denied = await requireAdmin(event);
+    const denied = await requireAdmin(event, ['admin', 'accommodation']);
     if (denied) return denied;
   }
   const headers = {
@@ -131,7 +131,7 @@ exports.handler = async (event) => {
       body: JSON.stringify({ success: true, message: approve ? 'Approved' : 'Rejected', status: newStatus })
     };
   } catch (err) {
-    console.error('Approve tent payment error:', err);
+    console.error('Approve tent payment error:', err && err.message);
     return { statusCode: 500, headers, body: JSON.stringify({ error: 'Server error' }) };
   }
 };
