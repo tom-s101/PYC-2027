@@ -1050,6 +1050,11 @@
             'bank_bdo': 'Alpha Beth Fofue (BDO)',
             'bank_bpi': 'Febie Gemere Gacusan (BPI)'
         };
+        // Text people typed is shown as text, never run as code.
+        function esc(v) {
+            return String(v == null ? '' : v).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
+        }
+
         function accountLabel(code) {
             if (!code) return '';
             var c = String(code).trim();
@@ -1107,11 +1112,11 @@
                 <div class="result-card">
                     <div class="result-row">
                         <span class="result-label">Name:</span>
-                        <span class="result-value">${record.first_name} ${record.last_name}</span>
+                        <span class="result-value">${esc(record.first_name)} ${esc(record.last_name)}</span>
                     </div>
                     <div class="result-row">
                         <span class="result-label">Email:</span>
-                        <span class="result-value">${record.email}</span>
+                        <span class="result-value">${esc(record.email)}</span>
                     </div>
                     <div class="result-row">
                         <span class="result-label">Registration #:</span>
@@ -1119,7 +1124,7 @@
                     </div>
                     <div class="result-row">
                         <span class="result-label">Payment Status:</span>
-                        <span class="status-badge ${paymentClass}">${record.payment_status}</span>
+                        <span class="status-badge ${paymentClass}">${esc(record.payment_status)}</span>
                     </div>
                     <div class="result-row">
                         <span class="result-label">Check-In Status:</span>
@@ -1131,7 +1136,7 @@
                     </div>
                     <div class="result-row">
                         <span class="result-label">Meal Plan:</span>
-                        <span class="result-value">${record.meal_plan}</span>
+                        <span class="result-value">${esc(record.meal_plan)}</span>
                     </div>
                     ${!record.checked_in && record.payment_status === 'Paid' ? `
                         <button class="checkin-btn" onclick="checkIn('${record.id}')">Check In</button>
@@ -1238,16 +1243,16 @@
                 <div class="proof-grid">
                     ${proofs.map(proof => `
                         <div class="proof-card">
-                            <h3 style="color: var(--secondary-gold); margin-bottom: 15px;">${proof.first_name} ${proof.last_name}</h3>
+                            <h3 style="color: var(--secondary-gold); margin-bottom: 15px;">${esc(proof.first_name)} ${esc(proof.last_name)}</h3>
                             <div style="margin-bottom: 15px;">
-                                <strong>Email:</strong> ${proof.email}<br>
+                                <strong>Email:</strong> ${esc(proof.email)}<br>
                                 <strong>Amount:</strong> ₱${proof.total_amount.toFixed(2)}<br>
                                 <strong>Registration #:</strong> ${proof.id}<br>
-                                <strong>Paid to:</strong> <span style="color:var(--secondary-gold);font-weight:600;">${proof.payment_account ? accountLabel(proof.payment_account) : '(no account recorded)'}</span>${proof.payment_method ? ' &middot; ' + proof.payment_method : ''}<br>
-                                <strong>Ref #:</strong> ${proof.transaction_reference || '--'}<br>
+                                <strong>Paid to:</strong> <span style="color:var(--secondary-gold);font-weight:600;">${proof.payment_account ? esc(accountLabel(proof.payment_account)) : '(no account recorded)'}</span>${proof.payment_method ? ' &middot; ' + esc(proof.payment_method) : ''}<br>
+                                <strong>Ref #:</strong> ${esc(proof.transaction_reference || '--')}<br>
                                 <strong>Uploaded:</strong> ${proof.payment_proof_uploaded_at ? new Date(proof.payment_proof_uploaded_at).toLocaleDateString() : '--'}
                             </div>
-                            <img src="${proof.payment_proof_url}" alt="Payment Proof" class="payment-proof-image" onclick="window.open('${proof.payment_proof_url}', '_blank')">
+                            <img src="${esc(proof.payment_proof_url)}" alt="Payment Proof" class="payment-proof-image" onclick="window.open('${esc(proof.payment_proof_url)}', '_blank')">
                             <div style="margin-top: 15px;">
                                 <button class="approve-btn" onclick="approvePayment('${proof.id}')">✅ Approve</button>
                                 <button class="reject-btn" onclick="rejectPayment('${proof.id}')">❌ Reject</button>
@@ -1333,14 +1338,14 @@
                 gridContainer.innerHTML = resubmissions.map(reg => `
                     <div class="proof-card">
                         <div class="proof-info">
-                            <h3>${reg.first_name} ${reg.last_name}</h3>
-                            <p><strong>Email:</strong> ${reg.email}</p>
+                            <h3>${esc(reg.first_name)} ${esc(reg.last_name)}</h3>
+                            <p><strong>Email:</strong> ${esc(reg.email)}</p>
                             <p><strong>Registration #:</strong> ${reg.id}</p>
                             <p><strong>Amount:</strong> ₱${reg.total_amount.toFixed(2)}</p>
                             <p><strong>Uploaded:</strong> ${new Date(reg.created_at).toLocaleDateString()}</p>
                         </div>
                         <div class="proof-image-container">
-                            <img src="${reg.payment_proof_url}" alt="Payment Proof" class="proof-image">
+                            <img src="${esc(reg.payment_proof_url)}" alt="Payment Proof" class="proof-image">
                         </div>
                         <div class="proof-actions">
                             <button class="approve-btn" onclick="approveResubmission('${reg.id}')">
@@ -1628,10 +1633,10 @@
                             const regionLabel = (reg.location_type === 'international') ? 'International' : (reg.region || '--');
                             return `
                             <tr>
-                                <td>${reg.first_name} ${reg.last_name}</td>
-                                <td>${reg.email}</td>
-                                <td>${regionLabel}</td>
-                                <td><span class="status-badge ${reg.payment_status === 'Paid' ? 'status-paid' : 'status-pending'}">${reg.payment_status}</span></td>
+                                <td>${esc(reg.first_name)} ${esc(reg.last_name)}</td>
+                                <td>${esc(reg.email)}</td>
+                                <td>${esc(regionLabel)}</td>
+                                <td><span class="status-badge ${reg.payment_status === 'Paid' ? 'status-paid' : 'status-pending'}">${esc(reg.payment_status)}</span></td>
                                 <td><span class="status-badge ${reg.checked_in ? 'status-checked' : 'status-not-checked'}">${reg.checked_in ? 'Yes' : 'No'}</span></td>
                                 <td>
                                     ${reg.checked_in ?
@@ -1846,14 +1851,14 @@
                 var dStr = dRaw ? new Date(dRaw).toLocaleDateString() : '--';
                 var amt = (parseFloat(r.total_amount) || 0).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
                 html += '<tr>' +
-                    '<td>' + (r.first_name || '') + ' ' + (r.last_name || '') + '</td>' +
+                    '<td>' + esc(r.first_name) + ' ' + esc(r.last_name) + '</td>' +
                     '<td>' + (r.confirmation_number || r.id || '') + '</td>' +
-                    '<td>' + (r.payment_method || '--') + '</td>' +
-                    '<td>' + (r.payment_account ? accountLabel(r.payment_account) : '--') + '</td>' +
+                    '<td>' + esc(r.payment_method || '--') + '</td>' +
+                    '<td>' + (r.payment_account ? esc(accountLabel(r.payment_account)) : '--') + '</td>' +
                     '<td>&#8369;' + amt + '</td>' +
                     '<td><span class="status-badge ' + (r.payment_status === 'Paid' ? 'status-paid' : 'status-pending') + '">' + (r.payment_status || '--') + '</span></td>' +
                     '<td>' + dStr + '</td>' +
-                    '<td>' + (r.payment_proof_url ? '<a href="' + r.payment_proof_url + '" target="_blank" style="color:var(--secondary-gold);">View</a>' : '--') + '</td>' +
+                    '<td>' + (r.payment_proof_url ? '<a href="' + esc(r.payment_proof_url) + '" target="_blank" style="color:var(--secondary-gold);">View</a>' : '--') + '</td>' +
                     '</tr>';
             });
             html += '</tbody></table>';

@@ -57,8 +57,9 @@ function reply(statusCode, body) {
   return { statusCode, headers, body: JSON.stringify(body) };
 }
 
+// < and > are dropped so nobody can plant code in a name that the admin pages and emails show.
 function str(v, max) {
-  return typeof v === 'string' ? v.trim().slice(0, max || 200) : '';
+  return typeof v === 'string' ? v.replace(/[<>]/g, '').trim().slice(0, max || 200) : '';
 }
 
 // Identify the image by its first bytes (the MIME type sent by a browser can lie).
@@ -229,27 +230,45 @@ exports.handler = async (event) => {
     const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_KEY);
 
     // ---- Duplicate submit (double tap, or a retry after a timeout that actually saved)
-    const { data: existing, error: dupErr } = await supabase
-      .from('registrations')
-      .select('id, first_name, last_name, confirmation_number, is_primary')
-      .eq('email', shared.email)
-      .eq('transaction_reference', pay.reference)
-      .order('is_primary', { ascending: false });
-    if (dupErr) throw new Error(dupErr.message);
-    if (existing && existing.length) {
-      return reply(200, {
-        success: true,
-        duplicate: true,
-        registrants: existing.map(r => ({ name: r.first_name + ' ' + r.last_name, confirmationNumber: r.confirmation_number || '' }))
-      });
-    }
+    const findSaved = async () => {
+      const { data, error } = await supabase
+        .from('registrations')
+        .select('id, first_name, last_name, confirmation_number, is_primary')
+        .eq('email', shared.email)
+        .eq('transaction_reference', pay.reference)
+        .order('is_primary', { ascending: false });
+      if (error) throw new Error(error.message);
+      return data && data.length ? data : null;
+    };
+    const duplicateReply = rows => reply(200, {
+      success: true,
+      duplicate: true,
+      registrants: rows.map(r => ({ name: r.first_name + ' ' + r.last_name, confirmationNumber: r.confirmation_number || '' }))
+    });
+    const existing = await findSaved();
+    if (existing) return duplicateReply(existing);
 
     // ---- Upload image
-    const submissionId = crypto.randomUUID();
-    const storagePath = `payment-proofs/v2-${submissionId}.${img.ext}`;
-    const { error: uploadError } = await supabase.storage
+    // The file name comes from email + reference, so two copies of the same submission
+    // arriving together can't both create it: the second waits for the first to save.
+    const upload = path => supabase.storage
       .from('payment-proofs')
-      .upload(storagePath, imageBuf, { contentType: img.mime, upsert: false });
+      .upload(path, imageBuf, { contentType: img.mime, upsert: false });
+    const key = crypto.createHash('sha256').update(shared.email + '|' + pay.reference).digest('hex').slice(0, 40);
+    let storagePath = `payment-proofs/v2-${key}`;
+    let { error: uploadError } = await upload(storagePath);
+    if (uploadError && /exist|duplicate/i.test(uploadError.message || '')) {
+      for (let i = 0; i < 6; i++) {
+        await new Promise(r => setTimeout(r, 500));
+        const saved = await findSaved();
+        if (saved && saved.every(r => r.confirmation_number)) return duplicateReply(saved);
+      }
+      const saved = await findSaved();
+      if (saved) return duplicateReply(saved);
+      // An earlier try stored the picture but never saved the registration: carry on.
+      storagePath = `payment-proofs/v2-${crypto.randomUUID()}.${img.ext}`;
+      ({ error: uploadError } = await upload(storagePath));
+    }
     if (uploadError) throw new Error('Failed to upload the screenshot: ' + uploadError.message);
     const { data: urlData } = supabase.storage.from('payment-proofs').getPublicUrl(storagePath);
 

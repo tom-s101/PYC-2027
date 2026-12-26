@@ -38,16 +38,20 @@ exports.handler = async (event, context) => {
       process.env.SUPABASE_SERVICE_KEY
     );
 
-    // Find registration by name and email
-    const { data: registrations, error: fetchError } = await supabase
+    // Find the registration by email, then match the name exactly (ignoring case and
+    // spaces at the ends). % and _ are wildcards in ilike, so they are escaped and the
+    // result is compared again here: "%" must never match someone else's registration.
+    const norm = v => String(v || '').trim().toLowerCase();
+    const { data: found, error: fetchError } = await supabase
       .from('registrations')
       .select('*')
-      .ilike('first_name', firstName)
-      .ilike('last_name', lastName)
-      .ilike('email', email);
+      .ilike('email', String(email).trim().replace(/[\\%_]/g, '\\$&'))
+      .order('created_at', { ascending: false });
+    const registrations = (found || []).filter(r =>
+      norm(r.email) === norm(email) && norm(r.first_name) === norm(firstName) && norm(r.last_name) === norm(lastName));
 
-    if (fetchError || !registrations || registrations.length === 0) {
-      console.error('Fetch error:', fetchError);
+    if (fetchError || registrations.length === 0) {
+      if (fetchError) console.error('Fetch error:', fetchError);
       return {
         statusCode: 404,
         headers,
@@ -55,8 +59,8 @@ exports.handler = async (event, context) => {
       };
     }
 
-    // Use the first matching registration
-    const registration = registrations[0];
+    // Registered more than once? Use the one whose payment isn't approved yet.
+    const registration = registrations.find(r => r.payment_status !== 'Paid') || registrations[0];
 
     // Check if payment is already approved
     if (registration.payment_status === 'Paid') {
@@ -70,7 +74,9 @@ exports.handler = async (event, context) => {
     // Upload image to Supabase Storage
     const imageData = imageBase64.replace(/^data:image\/\w+;base64,/, '');
     const buffer = Buffer.from(imageData, 'base64');
-    const uniqueFileName = `${registration.id}-${Date.now()}-${fileName}`;
+    // Storage refuses names with special characters (Mac and iPhone screenshots have them).
+    const safeName = String(fileName || 'proof.jpg').replace(/[^A-Za-z0-9._-]+/g, '-').slice(-80);
+    const uniqueFileName = `${registration.id}-${Date.now()}-${safeName}`;
     
     const imageClient = createImageClient(
       process.env.SUPABASE_URL,

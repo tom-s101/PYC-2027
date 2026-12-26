@@ -59,14 +59,16 @@ exports.handler = async (event, context) => {
 
     // Use case-insensitive email matching (.ilike) because emails in the DB may be
     // stored with different casing than what the user types (e.g. John@Gmail.com vs
-    // john@gmail.com). We pass the email as-is (no wildcards) so ilike acts as a
-    // case-insensitive equality check.
-    const { data: registrations, error } = await supabase
+    // john@gmail.com). % and _ are wildcards in ilike, so they are escaped and the
+    // result is compared again below: "%@%.com" must never list other people.
+    const { data: rows, error } = await supabase
       .from('registrations')
       .select('id, first_name, last_name, email, gender, age, registration_type, group_id, is_primary, payment_status, confirmation_number, region')
-      .ilike('email', email)
+      .ilike('email', email.replace(/[\\%_]/g, '\\$&'))
       .order('created_at', { ascending: false })
       .limit(20);
+
+    const registrations = (rows || []).filter(r => String(r.email || '').trim().toLowerCase() === email);
 
     if (error) {
       console.error('Lookup error:', error.message);

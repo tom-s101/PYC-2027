@@ -115,19 +115,21 @@ exports.handler = async (event, context) => {
     }
 
     const newStatus = approve ? 'Paid' : 'Rejected';
+    // Keep the method the person chose (GCash or Bank Transfer); older rows without one count as GCash.
+    const paymentMethod = record.payment_method || 'GCash';
 
     // If group, update all members
     if (record.group_id) {
       const { error: updateError } = await supabase
         .from('registrations')
-        .update({ payment_status: newStatus, payment_method: 'GCash' })
+        .update({ payment_status: newStatus, payment_method: paymentMethod })
         .eq('group_id', record.group_id);
 
       if (updateError) throw new Error('Failed to update: ' + updateError.message);
     } else {
       const { error: updateError } = await supabase
         .from('registrations')
-        .update({ payment_status: newStatus, payment_method: 'GCash' })
+        .update({ payment_status: newStatus, payment_method: paymentMethod })
         .eq('id', registrationId);
 
       if (updateError) throw new Error('Failed to update: ' + updateError.message);

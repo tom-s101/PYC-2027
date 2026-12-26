@@ -16,6 +16,11 @@ Every step below can be done from an iPad (Netlify and Supabase dashboards in Sa
 - [ ] Run `add-volunteer-applications-table.sql` (volunteer sign-up page).
 
 ## 3. Deploy preview test (register-v2 end to end)
+The Netlify project `pyc2027` (pyc2027.netlify.app) builds from GitHub but, on Dec 26, 2026, had no
+Supabase settings, so its pages open and nothing can be saved. The sign-up steps below need the
+Supabase, Brevo, Telegram and admin login settings added there first (Project configuration →
+Environment variables). With the real settings, every test below writes to the real database.
+
 Open the branch's deploy preview on Netlify, then on a phone:
 - [ ] `/register` opens the 2027 form (not the old 2026 one).
 - [ ] Single registration, adult, vegan, GCash: confirmation email arrives, Telegram alert arrives, PYC number assigned.
@@ -31,6 +36,7 @@ Open the branch's deploy preview on Netlify, then on a phone:
 - [ ] Delete the test registrations from the dashboard afterwards.
 
 ## 4. Go live
+- [ ] philippineyouthforchrist.org is a different Netlify project that still serves PYC 2026: move the domain to `pyc2027`, or point that project at this repo.
 - [ ] Merge the branch (production deploy).
 - [ ] After the deploy finishes, run `sql/02-make-screenshots-private.sql`.
 - [ ] Re-check that screenshots still open in the admin dashboard, md.html and ar.html.
@@ -42,4 +48,5 @@ Open the branch's deploy preview on Netlify, then on a phone:
 - Accommodation / tents at SMX Davao (2026 halls don't apply).
 - Payment receivers for 2027 (GCash A–D, BDO, BPI).
 - Real officers and volunteers for `/about` (`public/team-data.js` still has samples).
+- Four policy files that the forms and footer link to but that don't exist: `public/code-of-conduct.pdf`, `data-privacy.pdf`, `refund-policy.pdf`, `terms-of-service.pdf`. People tick a box accepting them, so add these before opening registration.
 - 2027 minor waiver PDF (`public/PYC_2026_Minor_Waiver.pdf` is the 2026 one).

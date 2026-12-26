@@ -33,7 +33,7 @@ async function sendConfirmationEmail(registrationData, paymentMethod) {
         .order('is_primary', { ascending: false });
       if (!membersError && members && members.length > 0) {
         groupMembers = members;
-        const EARLY_BIRD_DEADLINE = new Date('2026-03-31T23:59:59+08:00');
+        const EARLY_BIRD_DEADLINE = new Date('2027-04-15T23:59:59+08:00');
         const isEB = new Date(registrationData.created_at || Date.now()) <= EARLY_BIRD_DEADLINE;
         const EP = isEB ? { vegan: 2100, withMeal: 1750, noMeal: 750 } : { vegan: 2200, withMeal: 1850, noMeal: 850 };
         const MP = { 'vegan': EP.vegan, 'vegetarian': EP.withMeal, 'none': EP.noMeal };
@@ -55,7 +55,7 @@ async function sendConfirmationEmail(registrationData, paymentMethod) {
   let groupMembersHtml = '';
   if (isGroup && groupMembers.length > 0) {
     // Pricing for fallback calculation
-    const EARLY_BIRD_DL = new Date('2026-03-31T23:59:59+08:00');
+    const EARLY_BIRD_DL = new Date('2027-04-15T23:59:59+08:00');
     const isEBird = new Date(registrationData.created_at || Date.now()) <= EARLY_BIRD_DL;
     const emailPrices = isEBird ? { vegan: 2100, withMeal: 1750, noMeal: 750 } : { vegan: 2200, withMeal: 1850, noMeal: 850 };
     const emailMealPrices = { 'vegan': emailPrices.vegan, 'vegetarian': emailPrices.withMeal, 'none': emailPrices.noMeal };

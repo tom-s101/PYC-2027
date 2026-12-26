@@ -824,23 +824,23 @@
             return `
                 <div class="registrant-card" data-id="${reg.id}">
                     <div class="registrant-header">
-                        <div class="registrant-name">${firstName} ${lastName}${(reg.registration_type === 'group') ? ' <span style="background:rgba(201, 184, 151,0.2);color:#c9b897;padding:2px 6px;border-radius:4px;font-size:11px;">👨‍👩‍👧‍👦 Group</span>' : ''}</div>
-                        <div class="status-badge ${badgeClass}">${badgeText}</div>
+                        <div class="registrant-name">${esc(firstName)} ${esc(lastName)}${(reg.registration_type === 'group') ? ' <span style="background:rgba(201, 184, 151,0.2);color:#c9b897;padding:2px 6px;border-radius:4px;font-size:11px;">👨‍👩‍👧‍👦 Group</span>' : ''}</div>
+                        <div class="status-badge ${badgeClass}">${esc(badgeText)}</div>
                     </div>
 
                     <div class="detail-item" style="margin-bottom: 15px;">
                         <div class="detail-label">Email</div>
-                        <div class="detail-value" style="word-break: break-all;">${email}</div>
+                        <div class="detail-value" style="word-break: break-all;">${esc(email)}</div>
                     </div>
 
                     <div class="registrant-details">
                         <div class="detail-item">
                             <div class="detail-label">Phone</div>
-                            <div class="detail-value">${phone || 'N/A'}</div>
+                            <div class="detail-value">${esc(phone || 'N/A')}</div>
                         </div>
                         <div class="detail-item">
                             <div class="detail-label">Age</div>
-                            <div class="detail-value">${age || 'N/A'}</div>
+                            <div class="detail-value">${esc(age || 'N/A')}</div>
                         </div>
                         <div class="detail-item">
                             <div class="detail-label">Meal Plan</div>
@@ -848,13 +848,13 @@
                         </div>
                         <div class="detail-item">
                             <div class="detail-label">Confirmation #</div>
-                            <div class="detail-value" style="word-break: break-all; font-size: 0.85rem;">${confNum}</div>
+                            <div class="detail-value" style="word-break: break-all; font-size: 0.85rem;">${esc(confNum)}</div>
                         </div>
                     </div>
 
                     <div class="tshirt-highlight">
                         <div class="detail-label">👕 T-SHIRT SIZE</div>
-                        <div class="tshirt-size">${(tshirtSize || 'N/A').toUpperCase()}</div>
+                        <div class="tshirt-size">${esc((tshirtSize || 'N/A').toUpperCase())}</div>
                     </div>
 
                     ${canCheckIn ? (!checkedIn ? `
@@ -926,6 +926,11 @@
             }
         }
 
+        // Text people typed is shown as text, never run as code.
+        function esc(v) {
+            return String(v == null ? '' : v).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
+        }
+
         function formatMealPlan(mealPlan) {
             if (!mealPlan) return 'N/A';
             const plan = String(mealPlan).toLowerCase();
@@ -934,7 +939,7 @@
             if (plan === 'none') return 'No Meal Plan';
             if (plan === 'full') return 'Full Meal Plan';
             if (plan === 'half') return 'Half Meal Plan';
-            return mealPlan;
+            return esc(mealPlan);
         }
 
         function showNoResults(searchType) {
@@ -1007,7 +1012,7 @@
                         gmHtml += '<div style="color:#c9b897;font-weight:600;margin-bottom:8px;">👨‍👩‍👧‍👦 Group Members:</div>';
                         result.groupMembers.forEach(gm => {
                             const checkedIcon = gm.checked_in ? '✅' : '⬜';
-                            gmHtml += '<div style="padding:4px 0;color:rgba(245,245,245,0.85);font-size:14px;">' + checkedIcon + ' ' + gm.first_name + ' ' + gm.last_name + ' (T-Shirt: ' + (gm.tshirt_size||'').toUpperCase() + ' | Meal: ' + formatMealPlan(gm.meal_plan) + ')</div>';
+                            gmHtml += '<div style="padding:4px 0;color:rgba(245,245,245,0.85);font-size:14px;">' + checkedIcon + ' ' + esc(gm.first_name) + ' ' + esc(gm.last_name) + ' (T-Shirt: ' + (gm.tshirt_size||'').toUpperCase() + ' | Meal: ' + formatMealPlan(gm.meal_plan) + ')</div>';
                         });
                         gmHtml += '</div>';
                         // Show as alert
@@ -1109,7 +1114,7 @@
                     const checked = m.checked_in === true;
                     html += '<div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);border-radius:8px;padding:12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">';
                     html += '<div style="min-width:0;flex:1;">';
-                    html += '<div style="font-weight:600;color:#f5f5f5;">' + (m.first_name||'') + ' ' + (m.last_name||'') + (m.is_primary ? ' <span style="color:#c9b897;font-size:0.75rem;">PRIMARY</span>' : '') + '</div>';
+                    html += '<div style="font-weight:600;color:#f5f5f5;">' + esc(m.first_name) + ' ' + esc(m.last_name) + (m.is_primary ? ' <span style="color:#c9b897;font-size:0.75rem;">PRIMARY</span>' : '') + '</div>';
                     html += '<div style="font-size:0.8rem;color:rgba(245,245,245,0.5);">👕 ' + ((m.tshirt_size||'').toUpperCase()||'N/A') + ' &middot; 🍽️ ' + formatMealPlan(m.meal_plan) + ' &middot; ' + (m.confirmation_number||m.id) + '</div>';
                     html += '</div>';
                     if (checked) {
@@ -1219,7 +1224,7 @@
                 const allIn = uncheckedCount === 0;
                 html += '<div style="background:rgba(255,255,255,0.03);border:1px solid rgba(201, 184, 151,0.2);border-radius:12px;margin-bottom:10px;overflow:hidden;">';
                 html += '<div onclick="document.getElementById(\'gcGrp' + idx + '\').style.display=document.getElementById(\'gcGrp' + idx + '\').style.display===\'none\'?\'block\':\'none\'" style="padding:14px 16px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;min-height:56px;">';
-                html += '<div><span style="font-weight:700;color:#c9b897;">' + (primary.first_name||'') + ' ' + (primary.last_name||'') + '</span> <span style="color:rgba(245,245,245,0.4);font-size:0.85rem;">(' + members.length + ' paid)</span></div>';
+                html += '<div><span style="font-weight:700;color:#c9b897;">' + esc(primary.first_name) + ' ' + esc(primary.last_name) + '</span> <span style="color:rgba(245,245,245,0.4);font-size:0.85rem;">(' + members.length + ' paid)</span></div>';
                 html += '<div style="display:flex;gap:8px;align-items:center;">';
                 html += '<span style="color:' + (allIn ? '#27ae60' : '#f1c40f') + ';font-size:0.85rem;font-weight:600;">' + checkedCount + '/' + members.length + ' in</span>';
                 html += '<span style="color:rgba(245,245,245,0.3);">▾</span>';
@@ -1231,7 +1236,7 @@
                 members.forEach(m => {
                     const checked = m.checked_in === true;
                     html += '<div style="background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.05);border-radius:8px;padding:12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">';
-                    html += '<div style="min-width:0;flex:1;"><span style="font-weight:600;color:#f5f5f5;">' + (m.first_name||'') + ' ' + (m.last_name||'') + '</span>' + (m.is_primary ? ' <span style="color:#c9b897;font-size:0.7rem;">PRIMARY</span>' : '') + '<br><span style="font-size:0.78rem;color:rgba(245,245,245,0.4);">👕 ' + ((m.tshirt_size||'').toUpperCase()||'N/A') + ' &middot; 🍽️ ' + formatMealPlan(m.meal_plan) + ' &middot; ' + (m.confirmation_number||'') + '</span></div>';
+                    html += '<div style="min-width:0;flex:1;"><span style="font-weight:600;color:#f5f5f5;">' + esc(m.first_name) + ' ' + esc(m.last_name) + '</span>' + (m.is_primary ? ' <span style="color:#c9b897;font-size:0.7rem;">PRIMARY</span>' : '') + '<br><span style="font-size:0.78rem;color:rgba(245,245,245,0.4);">👕 ' + ((m.tshirt_size||'').toUpperCase()||'N/A') + ' &middot; 🍽️ ' + formatMealPlan(m.meal_plan) + ' &middot; ' + (m.confirmation_number||'') + '</span></div>';
                     if (checked) {
                         html += '<span style="color:#27ae60;font-weight:600;font-size:0.82rem;">✓ In</span>';
                     } else {
