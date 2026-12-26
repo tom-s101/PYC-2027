@@ -1,3 +1,4 @@
+const { requireAdmin } = require('./admin-auth-helper');
 const { createClient } = require('@supabase/supabase-js');
 
 // Admin tool: manually create a new roommate request on behalf of delegates.
@@ -19,8 +20,13 @@ const { createClient } = require('@supabase/supabase-js');
 //   8. Gender strict match (null gender allowed — it gets mixed in either direction)
 
 exports.handler = async (event) => {
+  // Staff login required; the list says which logins may use this (admin only when there is no list).
+  if (event.httpMethod !== 'OPTIONS') {
+    const denied = await requireAdmin(event, ['admin', 'accommodation']);
+    if (denied) return denied;
+  }
   const headers = {
-    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Origin': 'https://philippineyouthforchrist.org',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     'Content-Type': 'application/json'
   };
@@ -258,7 +264,10 @@ exports.handler = async (event) => {
       })
     };
   } catch (err) {
-    console.error('admin-create-roommate-request error:', err);
+    console.error('admin-create-roommate-request error:', err && err.message);
     return { statusCode: 500, headers, body: JSON.stringify({ error: 'Server error' }) };
   }
 };
+
+// Turn payment-screenshot addresses into short-lived signed links (private bucket).
+exports.handler = require('./proof-url-helper').withSignedProofUrls(exports.handler);

@@ -1,8 +1,9 @@
+const { isRateLimited, clientIp } = require('./abuse-guard');
 const { createClient } = require('@supabase/supabase-js');
 
 exports.handler = async (event) => {
   const headers = {
-    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Origin': 'https://philippineyouthforchrist.org',
     'Access-Control-Allow-Headers': 'Content-Type',
     'Access-Control-Allow-Methods': 'POST, OPTIONS'
   };
@@ -21,9 +22,9 @@ exports.handler = async (event) => {
 
   try {
     // Get client IP address
-    const clientIP = event.headers['x-forwarded-for'] || 
-                     event.headers['x-real-ip'] || 
-                     'unknown';
+    const clientIP = clientIp(event);
+    // A few visits per address is plenty; this keeps anyone from filling the table.
+    if (isRateLimited(event, 'visit', 10, 10 * 60 * 1000)) return { statusCode: 200, headers, body: JSON.stringify({ success: true }) };
 
     // Get geolocation data from ipapi.co (free API)
     let locationData = {
@@ -35,7 +36,7 @@ exports.handler = async (event) => {
     };
 
     try {
-      const geoResponse = await fetch(`https://ipapi.co/${clientIP}/json/`);
+      const geoResponse = await fetch(`https://ipapi.co/${encodeURIComponent(clientIP)}/json/`);
       if (geoResponse.ok) {
         const geoData = await geoResponse.json();
         locationData = {
@@ -49,7 +50,7 @@ exports.handler = async (event) => {
         };
       }
     } catch (geoError) {
-      console.error('Geolocation API error:', geoError);
+      console.error('Geolocation API error:', geoError && geoError.message);
       // Continue with limited data
     }
 
@@ -73,7 +74,7 @@ exports.handler = async (event) => {
       });
 
     if (insertError) {
-      console.error('Database insert error:', insertError);
+      console.error('Database insert error:', insertError && insertError.message);
       // Don't return error to client - tracking is non-critical
     }
 
@@ -84,7 +85,7 @@ exports.handler = async (event) => {
     };
 
   } catch (error) {
-    console.error('Visitor tracking error:', error);
+    console.error('Visitor tracking error:', error && error.message);
     return {
       statusCode: 200, // Return 200 even on error so site continues loading
       headers,

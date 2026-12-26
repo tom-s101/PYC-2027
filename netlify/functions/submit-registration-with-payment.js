@@ -1,5 +1,7 @@
+const { isRateLimited } = require('./abuse-guard');
 const { createClient } = require('@supabase/supabase-js');
 const crypto = require('crypto');
+const REGISTRATION = require('../../public/registration-switch');
 const { sendConfirmationEmail } = require('./email-helper');
 
 // ============================================================================
@@ -22,17 +24,13 @@ const { sendConfirmationEmail } = require('./email-helper');
 //   6. Confirmation email + Telegram (non-fatal)
 // ============================================================================
 
-// Early bird ends 11:59 PM Philippine Time (UTC+8). Keep in sync with register-v2.html.
-const EARLY_BIRD_DEADLINE = Date.parse('2027-04-15T23:59:59+08:00');
+// Prices, dates and accounts live in registration-settings.js.
+const { EARLY_BIRD_DEADLINE, PRICE_TIERS, REGISTRATION_CLOSE_AT, GCASH_ACCOUNTS: GCASH, BANK_ACCOUNTS: BANK } = require('./registration-settings');
+const { TEST_MARK, FIRST_TEST_NUMBER, REAL_NUMBERS_BELOW, isTester } = require('./test-mode');
+const { readImage } = require('./image-check');
 // Someone who saw early-bird prices just before the deadline may submit proof a
 // little after it; honour the early price for this long after the deadline.
 const EARLY_BIRD_GRACE_MS = 24 * 60 * 60 * 1000;
-const PRICE_TIERS = {
-  early_bird: { vegan: 2100, vegetarian: 1750, none: 750 },
-  regular:    { vegan: 2200, vegetarian: 1850, none: 850 }
-};
-// Set to a Date.UTC(...) value to close public registration; null = open.
-const REGISTRATION_CLOSE_AT = null;
 
 const AGES = ['0-8', '9-13', '14-17', '18-25', '26-35', '36+'];
 const MINOR_AGES = ['0-8', '9-13', '14-17'];
@@ -41,14 +39,13 @@ const SHIRTS = ['xs', 's', 'm', 'l', 'xl', '2xl', '3xl', '4xl', '5xl'];
 const MEALS = ['vegan', 'vegetarian', 'none'];
 const PYC_COUNTS = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th+'];
 const PH_REGIONS = ['Luzon', 'Visayas', 'Mindanao'];
-const GCASH_ACCOUNTS = ['A', 'B', 'C', 'D']; // 'E' disabled, same as payment.html
-const BANK_ACCOUNTS = ['bank_bdo', 'bank_bpi'];
+const GCASH_ACCOUNTS = Object.keys(GCASH);
+const BANK_ACCOUNTS = Object.keys(BANK);
 const MAX_REGISTRANTS = 20;
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 const headers = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'Content-Type',
+  'Access-Control-Allow-Origin': 'https://philippineyouthforchrist.org',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
   'Content-Type': 'application/json'
 };
 
@@ -56,30 +53,21 @@ function reply(statusCode, body) {
   return { statusCode, headers, body: JSON.stringify(body) };
 }
 
+// < and > are dropped so nobody can plant code in a name that the admin pages and emails show.
 function str(v, max) {
-  return typeof v === 'string' ? v.trim().slice(0, max || 200) : '';
-}
-
-// Identify the image by its first bytes (the MIME type sent by a browser can lie).
-function sniffImage(buf) {
-  if (buf.length > 3 && buf[0] === 0xFF && buf[1] === 0xD8 && buf[2] === 0xFF) return { ext: 'jpg', mime: 'image/jpeg' };
-  if (buf.length > 8 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4E && buf[3] === 0x47) return { ext: 'png', mime: 'image/png' };
-  if (buf.length > 12 && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') return { ext: 'webp', mime: 'image/webp' };
-  return null;
+  return typeof v === 'string' ? v.replace(/[<>]/g, '').trim().slice(0, max || 200) : '';
 }
 
 // ---- PYC number allocation (copied from approve-payment.js: functions bundle
 // independently, so no shared module). Reads the max directly from Postgres
 // (not subject to the 1000-row cap) and retries on collision.
-async function allocateNextPycNumber(supabase) {
-  const { data: topRows, error } = await supabase
-    .from('registrations')
-    .select('confirmation_number')
-    .not('confirmation_number', 'is', null)
+async function allocateNextPycNumber(supabase, testing) {
+  const query = supabase.from('registrations').select('confirmation_number').not('confirmation_number', 'is', null);
+  const { data: topRows, error } = await (testing ? query.gte('confirmation_number', REAL_NUMBERS_BELOW) : query.lt('confirmation_number', REAL_NUMBERS_BELOW))
     .order('confirmation_number', { ascending: false })
     .limit(5);
   if (error) throw new Error('Failed to read existing PYC numbers: ' + error.message);
-  let maxNum = 0;
+  let maxNum = testing ? FIRST_TEST_NUMBER - 1 : 0;
   (topRows || []).forEach(r => {
     const p = parseInt(String(r.confirmation_number || '').replace('PYC-', ''), 10);
     if (!isNaN(p) && p > maxNum) maxNum = p;
@@ -87,9 +75,9 @@ async function allocateNextPycNumber(supabase) {
   return maxNum + 1;
 }
 
-async function assignPycToRegistration(supabase, registrationId) {
+async function assignPycToRegistration(supabase, registrationId, testing) {
   for (let attempt = 0; attempt < 10; attempt++) {
-    const base = await allocateNextPycNumber(supabase);
+    const base = await allocateNextPycNumber(supabase, testing);
     const candidate = 'PYC-' + String(base + attempt).padStart(4, '0');
     const { data: updated, error: updErr } = await supabase
       .from('registrations')
@@ -190,11 +178,27 @@ exports.handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers, body: '' };
   if (event.httpMethod !== 'POST') return reply(405, { error: 'Method not allowed' });
 
+  // Slow down bursts from one address (a real person or church coordinator
+  // submits a handful at most; retries after a timeout are covered too).
+  if (isRateLimited(event, 'submit-reg', 8, 10 * 60 * 1000)) {
+    return reply(429, { error: 'Too many submissions from this connection. Please wait a few minutes and try again.' });
+  }
+
   let body;
-  try { body = JSON.parse(event.body || '{}'); } catch (e) { return reply(400, { error: 'Invalid request.' }); }
+  try { body = JSON.parse(event.body || '{}') || {}; } catch (e) { return reply(400, { error: 'Invalid request.' }); }
+
+  // Spam trap: real people never see or fill the "website" field.
+  if (typeof body.website === 'string' && body.website.trim()) return reply(200, { success: true, registrants: [] });
+
+  // A staff tester (staff-test page, admin login) may use the form while it is held.
+  // Every row they save is marked as a test. Nothing else opens the hold.
+  const testing = await isTester(event);
+  if (!REGISTRATION.open && !testing) {
+    return reply(403, { error: 'Registration opens soon. Prices are still to be announced.', registrationNotOpen: true });
+  }
 
   const now = Date.now();
-  if (REGISTRATION_CLOSE_AT && now >= REGISTRATION_CLOSE_AT) {
+  if (REGISTRATION_CLOSE_AT && now >= REGISTRATION_CLOSE_AT && !testing) {
     return reply(403, { error: 'Registration is closed. Please contact the PYC team.', registrationClosed: true });
   }
 
@@ -202,12 +206,8 @@ exports.handler = async (event) => {
   if (errors.length) return reply(400, { error: errors[0], errors });
 
   // ---- Image
-  const rawB64 = typeof body.imageBase64 === 'string' ? body.imageBase64.replace(/^data:[^;]+;base64,/, '') : '';
-  if (!rawB64) return reply(400, { error: 'Please attach your payment screenshot.' });
-  const imageBuf = Buffer.from(rawB64, 'base64');
-  if (imageBuf.length > MAX_IMAGE_BYTES) return reply(413, { error: 'Image is too large. Please choose a smaller screenshot.' });
-  const img = sniffImage(imageBuf);
-  if (!img) return reply(400, { error: 'Please upload a JPG, PNG or WebP screenshot.' });
+  const img = readImage(body.imageBase64);
+  if (img.error) return reply(img.status, { error: img.error });
 
   // ---- Pricing (server is authoritative)
   const early = now <= EARLY_BIRD_DEADLINE ||
@@ -219,27 +219,45 @@ exports.handler = async (event) => {
     const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_KEY);
 
     // ---- Duplicate submit (double tap, or a retry after a timeout that actually saved)
-    const { data: existing, error: dupErr } = await supabase
-      .from('registrations')
-      .select('id, first_name, last_name, confirmation_number, is_primary')
-      .eq('email', shared.email)
-      .eq('transaction_reference', pay.reference)
-      .order('is_primary', { ascending: false });
-    if (dupErr) throw new Error(dupErr.message);
-    if (existing && existing.length) {
-      return reply(200, {
-        success: true,
-        duplicate: true,
-        registrants: existing.map(r => ({ name: r.first_name + ' ' + r.last_name, confirmationNumber: r.confirmation_number || '' }))
-      });
-    }
+    const findSaved = async () => {
+      const { data, error } = await supabase
+        .from('registrations')
+        .select('id, first_name, last_name, confirmation_number, is_primary')
+        .eq('email', shared.email)
+        .eq('transaction_reference', pay.reference)
+        .order('is_primary', { ascending: false });
+      if (error) throw new Error(error.message);
+      return data && data.length ? data : null;
+    };
+    const duplicateReply = rows => reply(200, {
+      success: true,
+      duplicate: true,
+      registrants: rows.map(r => ({ name: r.first_name + ' ' + r.last_name, confirmationNumber: r.confirmation_number || '' }))
+    });
+    const existing = await findSaved();
+    if (existing) return duplicateReply(existing);
 
     // ---- Upload image
-    const submissionId = crypto.randomUUID();
-    const storagePath = `payment-proofs/v2-${submissionId}.${img.ext}`;
-    const { error: uploadError } = await supabase.storage
+    // The file name comes from email + reference, so two copies of the same submission
+    // arriving together can't both create it: the second waits for the first to save.
+    const upload = path => supabase.storage
       .from('payment-proofs')
-      .upload(storagePath, imageBuf, { contentType: img.mime, upsert: false });
+      .upload(path, img.buffer, { contentType: img.mime, upsert: false });
+    const key = crypto.createHash('sha256').update(shared.email + '|' + pay.reference).digest('hex').slice(0, 40);
+    let storagePath = `payment-proofs/${testing ? 'test' : 'v2'}-${key}`;
+    let { error: uploadError } = await upload(storagePath);
+    if (uploadError && /exist|duplicate/i.test(uploadError.message || '')) {
+      for (let i = 0; i < 6; i++) {
+        await new Promise(r => setTimeout(r, 500));
+        const saved = await findSaved();
+        if (saved && saved.every(r => r.confirmation_number)) return duplicateReply(saved);
+      }
+      const saved = await findSaved();
+      if (saved) return duplicateReply(saved);
+      // An earlier try stored the picture but never saved the registration: carry on.
+      storagePath = `payment-proofs/${testing ? 'test' : 'v2'}-${crypto.randomUUID()}.${img.ext}`;
+      ({ error: uploadError } = await upload(storagePath));
+    }
     if (uploadError) throw new Error('Failed to upload the screenshot: ' + uploadError.message);
     const { data: urlData } = supabase.storage.from('payment-proofs').getPublicUrl(storagePath);
 
@@ -268,7 +286,7 @@ exports.handler = async (event) => {
       volunteer: i === 0 ? shared.volunteer : 'No',
       volunteer_role: null,
       referral_source: shared.referralSource,
-      other_source: null,
+      other_source: testing ? TEST_MARK : null,
       minor_waiver_accept: shared.minorWaiverAccept,
       registration_fee: 0,
       meal_fee: 0,
@@ -297,7 +315,7 @@ exports.handler = async (event) => {
     // ---- PYC numbers (each person gets their own, primary first)
     for (const rec of ordered) {
       try {
-        rec.confirmation_number = await assignPycToRegistration(supabase, rec.id);
+        rec.confirmation_number = await assignPycToRegistration(supabase, rec.id, testing);
       } catch (e) {
         console.error('PYC assign error for row', rec.id, ':', e.message);
       }
@@ -330,7 +348,7 @@ exports.handler = async (event) => {
         await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ chat_id: chatId, text: msg })
+          body: JSON.stringify({ chat_id: chatId, text: (testing ? 'TEST SIGN-UP, please ignore. ' : '') + msg })
         });
       }
     } catch (e) {
@@ -339,6 +357,7 @@ exports.handler = async (event) => {
 
     return reply(200, {
       success: true,
+      testing,
       pricingType,
       totalAmount: groupTotal,
       registrants: ordered.map(r => ({ name: r.first_name + ' ' + r.last_name, confirmationNumber: r.confirmation_number || '' }))

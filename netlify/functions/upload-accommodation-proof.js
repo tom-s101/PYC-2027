@@ -1,28 +1,17 @@
 const { createClient } = require('@supabase/supabase-js');
 const { sendPendingEmail, sendPendingEmailBatch } = require('./accommodation-email-helper');
 
-// Rate limiting
-const uploadAttempts = new Map();
-const MAX_UPLOADS = 5;
-const WINDOW_MS = 10 * 60 * 1000;
+const { isRateLimited } = require('./abuse-guard');
+const { withLodgingOpen, findOwn, fullName } = require('./lodging-guard');
+const { readImage } = require('./image-check');
 
-function isRateLimited(ip) {
-  const now = Date.now();
-  const data = uploadAttempts.get(ip);
-  if (!data || now - data.windowStart > WINDOW_MS) {
-    uploadAttempts.set(ip, { count: 1, windowStart: now });
-    return false;
-  }
-  data.count++;
-  return data.count > MAX_UPLOADS;
-}
+const ACCOUNTS = ['A', 'B', 'bank_bpi', 'bank_gotyme'];
+// Same closing date as submit-tent.js. Set the 2027 date before opening lodging.
+const ACCOMMODATION_CLOSE_AT = Date.UTC(2026, 4, 22, 15, 59, 59);
 
-const ALLOWED_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp'];
-const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
-
-exports.handler = async (event, context) => {
+exports.handler = withLodgingOpen(async (event) => {
   const headers = {
-    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Origin': 'https://philippineyouthforchrist.org',
     'Access-Control-Allow-Headers': 'Content-Type',
     'Content-Type': 'application/json'
   };
@@ -32,8 +21,7 @@ exports.handler = async (event, context) => {
 
   try {
     // Rate limit
-    const clientIP = event.headers['x-forwarded-for'] || event.headers['client-ip'] || 'unknown';
-    if (isRateLimited(clientIP)) {
+    if (isRateLimited(event, 'lodging-proof', 5, 10 * 60 * 1000)) {
       return { statusCode: 429, headers, body: JSON.stringify({ error: 'Too many uploads. Please wait.' }) };
     }
 
@@ -42,15 +30,12 @@ exports.handler = async (event, context) => {
       return { statusCode: 400, headers, body: JSON.stringify({ error: 'Invalid request' }) };
     }
 
-    let { reservationId, imageBase64, fileName, paymentMethod, paymentAccount, isWaitlist, waitlistId, transactionReference, cartItems, registrationId: cartRegId, registrantName: cartName, registrantEmail: cartEmail } = parsed;
+    let { reservationId, imageBase64, paymentMethod, paymentAccount, transactionReference, cartItems, registrantEmail, ownPyc } = parsed;
 
-    // Defense in depth: frontend enforces these but also enforce on server to prevent
-    // reservations being created with missing proof / reference number (e.g. via direct
-    // API calls or JS disabled).
-    if (!imageBase64 || typeof imageBase64 !== 'string' || imageBase64.length < 100) {
-      return { statusCode: 400, headers, body: JSON.stringify({ error: 'Valid payment proof image is required.' }) };
-    }
-    const refTrimmed = (transactionReference || '').trim();
+    // Checked first, so nothing is saved without a real screenshot and a reference number.
+    const img = readImage(imageBase64);
+    if (img.error) return { statusCode: img.status, headers, body: JSON.stringify({ error: img.error }) };
+    const refTrimmed = String(transactionReference || '').replace(/[<>]/g, '').trim();
     if (!refTrimmed) {
       return { statusCode: 400, headers, body: JSON.stringify({ error: 'Transaction reference number is required.' }) };
     }
@@ -62,157 +47,69 @@ exports.handler = async (event, context) => {
 
     // Cart-based submission: create reservations from cart items
     if (cartItems && Array.isArray(cartItems) && cartItems.length > 0 && !reservationId) {
-      // Prevent over-reservation: total spots reserved (existing + new) must not exceed
-      // the total number of people registered under this email.
-      //
-      // A user may register multiple groups under the same email over time (e.g. a
-      // youth leader registering different batches). All people registered under this
-      // email count toward their max spot quota — we count across ALL registrations
-      // (not just the current group's members), which matches how we count existing
-      // reservations (also across the whole email).
-      if (cartEmail) {
-        try {
-          // Count all people this email has registered (across any number of groups)
-          const { data: allRegs } = await supabase
-            .from('registrations')
-            .select('id')
-            .ilike('email', cartEmail);
-          const memberCount = (allRegs || []).length || 1;
-
-          // Sum existing reservation spots for this email (only proof-uploaded ones count)
-          const { data: existingRes } = await supabase
-            .from('accommodation_reservations')
-            .select('spots_requested')
-            .ilike('registrant_email', cartEmail)
-            .in('payment_status', ['Pending Review', 'Resubmitted', 'Paid']);
-          const existingSpots = (existingRes || []).reduce(function(sum, r) {
-            return sum + (parseInt(r.spots_requested) || 0);
-          }, 0);
-
-          // Sum new cart spots
-          const newSpots = cartItems.reduce(function(sum, item) {
-            return sum + (parseInt(item.spots) || 0);
-          }, 0);
-
-          if (existingSpots + newSpots > memberCount) {
-            const remaining = Math.max(0, memberCount - existingSpots);
-            const msg = existingSpots === 0
-              ? 'You have ' + memberCount + ' registered person(s) under this email, but you\'re trying to reserve ' + newSpots + ' spot(s). Please reduce your cart.'
-              : 'You have ' + memberCount + ' registered person(s) under this email. You\'ve already reserved ' + existingSpots + ' spot(s) and have ' + remaining + ' remaining. You\'re trying to add ' + newSpots + ' more. Please reduce your cart.';
-            return { statusCode: 409, headers, body: JSON.stringify({ error: msg }) };
-          }
-        } catch (groupCheckErr) {
-          console.error('Spot cap check error (non-fatal, allowing reservation):', groupCheckErr.message);
-          // If the check fails for some reason, don't block the reservation
-        }
+      if (Date.now() >= ACCOMMODATION_CLOSE_AT) {
+        return { statusCode: 403, headers, body: JSON.stringify({ error: 'Lodging reservations are closed. Please contact the PYC team if you need help.', accommodationClosed: true }) };
+      }
+      // Who is asking: email + PYC number must match. Name, price and limits come from the database.
+      const me = await findOwn(supabase, registrantEmail, ownPyc);
+      if (!me) return { statusCode: 403, headers, body: JSON.stringify({ error: 'Email and PYC number do not match.' }) };
+      if (me.payment_status !== 'Paid' && me.payment_status !== 'Pending Review') {
+        return { statusCode: 403, headers, body: JSON.stringify({ error: 'Please complete your conference registration payment first.' }) };
+      }
+      const items = cartItems.slice(0, 10).map(i => ({ type: String((i && i.accommodationType) || ''), spots: parseInt(i && i.spots, 10) }));
+      if (items.some(i => !i.type || !(i.spots >= 1 && i.spots <= 30))) {
+        return { statusCode: 400, headers, body: JSON.stringify({ error: 'Please choose your lodging again.' }) };
       }
 
-      // Validate and decrement spots for each cart item
-      for (const item of cartItems) {
+      // One person, one spot: spots already held plus new ones can't pass the number of
+      // people registered under this email.
+      const { data: people, error: e1 } = await supabase.from('registrations').select('id').eq('email', me.email);
+      const { data: held, error: e2 } = await supabase.from('accommodation_reservations').select('spots_requested')
+        .eq('registrant_email', me.email).in('payment_status', ['Pending Review', 'Resubmitted', 'Paid']);
+      if (e1 || e2) throw new Error((e1 || e2).message);
+      const memberCount = (people || []).length || 1;
+      const existingSpots = (held || []).reduce((n, r) => n + (parseInt(r.spots_requested, 10) || 0), 0);
+      const newSpots = items.reduce((n, i) => n + i.spots, 0);
+      if (existingSpots + newSpots > memberCount) {
+        return { statusCode: 409, headers, body: JSON.stringify({
+          error: 'You have ' + memberCount + ' registered person(s) under this email and ' + existingSpots + ' spot(s) already reserved, so ' + newSpots + ' more is too many. Please reduce your cart.'
+        }) };
+      }
+
+      // Check every item before saving any of them.
+      const rows = [];
+      for (const item of items) {
         const { data: avail, error: availErr } = await supabase
           .from('accommodation_availability')
           .select('spots_remaining, price_per_spot')
-          .eq('id', item.accommodationType)
+          .eq('id', item.type)
           .single();
-
-        if (availErr || !avail) {
-          return { statusCode: 400, headers, body: JSON.stringify({ error: 'Accommodation type not found: ' + item.displayName }) };
-        }
+        if (availErr || !avail) return { statusCode: 400, headers, body: JSON.stringify({ error: 'That lodging was not found. Please choose again.' }) };
         if (avail.spots_remaining < item.spots) {
           return { statusCode: 409, headers, body: JSON.stringify({
-            error: "We're sorry — " + item.displayName + " became fully booked while you were completing payment. Please contact us through our social media (Facebook: @Philippine Youth for Christ) to arrange a refund.",
+            error: "We're sorry, that lodging became fully booked while you were completing payment. Please contact us through our social media (Facebook: @Philippine Youth for Christ) to arrange a refund.",
             fullyBooked: true
           }) };
         }
-
-        // Create reservation record (spots are tracked via reservations — the availability view computes remaining automatically)
-        const { data: newRes, error: resErr } = await supabase
-          .from('accommodation_reservations')
-          .insert([{
-            registration_id: cartRegId || null,
-            registrant_name: cartName || 'Unknown',
-            registrant_email: cartEmail || '',
-            accommodation_type: item.accommodationType,
-            spots_requested: item.spots,
-            price_per_spot: avail.price_per_spot,
-            total_amount: item.spots * avail.price_per_spot,
-            payment_status: 'Pending Review',
-            payment_account: paymentAccount || 'A',
-            payment_method: paymentMethod || 'GCash'
-          }])
-          .select()
-          .single();
-
-        if (resErr) {
-          console.error('Reservation create error:', resErr.message);
-          return { statusCode: 500, headers, body: JSON.stringify({ error: 'Failed to create reservation for ' + item.displayName }) };
-        }
-        allReservationIds.push(newRes.id);
-        console.log('Created reservation', newRes.id, 'for', item.displayName, item.spots, 'spots');
+        rows.push({
+          registration_id: me.id,
+          registrant_name: fullName(me),
+          registrant_email: me.email,
+          accommodation_type: item.type,
+          spots_requested: item.spots,
+          price_per_spot: avail.price_per_spot,
+          total_amount: item.spots * avail.price_per_spot,
+          payment_status: 'Pending Review',
+          payment_account: ACCOUNTS.includes(paymentAccount) ? paymentAccount : 'A',
+          payment_method: paymentMethod === 'Bank Transfer' ? 'Bank Transfer' : 'GCash'
+        });
       }
+      const { data: saved, error: resErr } = await supabase.from('accommodation_reservations').insert(rows).select('id');
+      if (resErr) throw new Error(resErr.message);
+      allReservationIds = saved.map(r => r.id);
 
       // Use first reservation as the primary for proof upload
       reservationId = allReservationIds[0];
-    }
-
-    // Handle waitlist payment: create a real reservation first
-    if (isWaitlist && waitlistId) {
-      try {
-        const { data: wEntry, error: wErr } = await supabase
-          .from('accommodation_waitlist')
-          .select('*')
-          .eq('id', waitlistId)
-          .single();
-
-        if (wErr || !wEntry) {
-          return { statusCode: 400, headers, body: JSON.stringify({ error: 'Waitlist entry not found' }) };
-        }
-        if (wEntry.status !== 'Notified') {
-          return { statusCode: 400, headers, body: JSON.stringify({ error: 'This waitlist entry has not been notified yet' }) };
-        }
-        if (wEntry.notified_expires_at && new Date(wEntry.notified_expires_at) < new Date()) {
-          return { statusCode: 400, headers, body: JSON.stringify({ error: 'Your 48-hour payment window has expired' }) };
-        }
-
-        const { data: accommType } = await supabase
-          .from('accommodation_types')
-          .select('price_per_spot')
-          .eq('id', wEntry.accommodation_type)
-          .single();
-        const pricePerSpot = accommType ? accommType.price_per_spot : 0;
-        const totalAmount = pricePerSpot * wEntry.spots_requested;
-
-        const { data: newRes, error: resErr } = await supabase
-          .from('accommodation_reservations')
-          .insert([{
-            registrant_name: wEntry.registrant_name,
-            registrant_email: wEntry.registrant_email,
-            registration_id: wEntry.registration_id,
-            accommodation_type: wEntry.accommodation_type,
-            spots_requested: wEntry.spots_requested,
-            total_amount: totalAmount,
-            payment_account: paymentAccount || 'A',
-            payment_status: 'Pending Review',
-            notes: 'Converted from waitlist'
-          }])
-          .select()
-          .single();
-
-        if (resErr) {
-          console.error('Waitlist conversion error:', resErr.message);
-          return { statusCode: 500, headers, body: JSON.stringify({ error: 'Failed to create reservation' }) };
-        }
-
-        await supabase
-          .from('accommodation_waitlist')
-          .update({ status: 'Converted', converted_reservation_id: newRes.id, updated_at: new Date().toISOString() })
-          .eq('id', waitlistId);
-
-        reservationId = newRes.id;
-      } catch (wError) {
-        console.error('Waitlist processing error:', wError.message);
-        return { statusCode: 500, headers, body: JSON.stringify({ error: 'Server error' }) };
-      }
     }
 
     if (!reservationId) {
@@ -224,31 +121,6 @@ exports.handler = async (event, context) => {
       return { statusCode: 400, headers, body: JSON.stringify({ error: 'Invalid reservation ID' }) };
     }
 
-    // Validate file extension
-    const ext = fileName ? fileName.split('.').pop().toLowerCase() : 'jpg';
-    if (!ALLOWED_EXTENSIONS.includes(ext)) {
-      return { statusCode: 400, headers, body: JSON.stringify({ error: 'Only JPG, PNG, and WebP images allowed' }) };
-    }
-
-    // Process and validate image size
-    const base64Data = imageBase64.replace(/^data:image\/\w+;base64,/, '');
-    const buffer = Buffer.from(base64Data, 'base64');
-
-    if (buffer.length > MAX_FILE_SIZE) {
-      return { statusCode: 400, headers, body: JSON.stringify({ error: 'File too large. Maximum 5MB.' }) };
-    }
-
-    // Validate it looks like an actual image (check magic bytes)
-    const magicBytes = buffer.slice(0, 4);
-    const isJPG = magicBytes[0] === 0xFF && magicBytes[1] === 0xD8;
-    const isPNG = magicBytes[0] === 0x89 && magicBytes[1] === 0x50 && magicBytes[2] === 0x4E && magicBytes[3] === 0x47;
-    const isWEBP = magicBytes[0] === 0x52 && magicBytes[1] === 0x49; // RIFF header
-
-    if (!isJPG && !isPNG && !isWEBP) {
-      return { statusCode: 400, headers, body: JSON.stringify({ error: 'Invalid image file' }) };
-    }
-
-
     // Verify reservation exists
     const { data: record, error: fetchError } = await supabase
       .from('accommodation_reservations')
@@ -259,16 +131,26 @@ exports.handler = async (event, context) => {
     if (fetchError || !record) {
       return { statusCode: 400, headers, body: JSON.stringify({ error: 'Reservation not found' }) };
     }
+    if (!allReservationIds.length) {
+      // A new screenshot for an earlier reservation: only its owner, and only while it is still open.
+      const same = v => String(v || '').trim().toLowerCase();
+      if (!same(registrantEmail) || same(registrantEmail) !== same(record.registrant_email)) {
+        return { statusCode: 403, headers, body: JSON.stringify({ error: 'Email does not match the reservation.' }) };
+      }
+      if (!['Pending', 'Rejected', 'Resubmitted'].includes(record.payment_status)) {
+        return { statusCode: 409, headers, body: JSON.stringify({ error: 'This reservation already has a payment screenshot. Please contact the PYC team if you need to change it.' }) };
+      }
+    }
 
     const timestamp = Date.now();
-    const storagePath = `accommodation-proofs/${reservationId}_${timestamp}.${ext}`;
+    const storagePath = `accommodation-proofs/${reservationId}_${timestamp}.${img.ext}`;
 
     // Upload to Supabase Storage
     const { error: uploadError } = await supabase.storage
       .from('payment-proofs')
-      .upload(storagePath, buffer, {
-        contentType: `image/${ext === 'jpg' ? 'jpeg' : ext}`,
-        upsert: true
+      .upload(storagePath, img.buffer, {
+        contentType: img.mime,
+        upsert: false
       });
 
     if (uploadError) {
@@ -304,22 +186,12 @@ exports.handler = async (event, context) => {
         }) };
       }
 
-      const { error: decError } = await supabase
-        .from('accommodation_availability')
-        .update({ spots_remaining: avail.spots_remaining - record.spots_requested })
-        .eq('id', record.accommodation_type);
-
-      if (decError) {
-        console.error('Spots decrement error:', decError.message);
-        return { statusCode: 500, headers, body: JSON.stringify({ error: 'Failed to reserve spots' }) };
-      }
-      console.log('Spots decremented for', record.accommodation_type, 'by', record.spots_requested);
     }
 
     // Sanitize payment method
     const validMethods = ['GCash', 'Bank Transfer'];
     const cleanMethod = validMethods.includes(paymentMethod) ? paymentMethod : 'GCash';
-    const validAccounts = ['A', 'B', 'bank_bpi', 'bank_gotyme'];
+    const validAccounts = ACCOUNTS;
     const cleanAccount = validAccounts.includes(paymentAccount) ? paymentAccount : record.payment_account;
 
     // Update reservation(s) with proof
@@ -385,4 +257,4 @@ exports.handler = async (event, context) => {
     console.error('Upload accommodation proof error:', error.message);
     return { statusCode: 500, headers, body: JSON.stringify({ error: 'Server error' }) };
   }
-};
+});

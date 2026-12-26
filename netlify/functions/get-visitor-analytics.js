@@ -1,8 +1,9 @@
+const { requireAdmin } = require('./admin-auth-helper');
 const { createClient } = require('@supabase/supabase-js');
 
 exports.handler = async (event) => {
   const headers = {
-    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Origin': 'https://philippineyouthforchrist.org',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     'Access-Control-Allow-Methods': 'GET, OPTIONS'
   };
@@ -20,89 +21,13 @@ exports.handler = async (event) => {
   }
 
   try {
-    // Get authorization header (try both cases)
-    const authHeader = event.headers.authorization || event.headers.Authorization;
-    
-    console.log('Auth header present:', !!authHeader);
-    
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      console.error('Missing or invalid authorization header');
-      return {
-        statusCode: 401,
-        headers,
-        body: JSON.stringify({ error: 'Unauthorized - Missing token' })
-      };
-    }
-
-    const sessionToken = authHeader.substring(7);
-    console.log('Session token length:', sessionToken.length);
+    const denied = await requireAdmin(event); // admin login only
+    if (denied) return denied;
 
     const supabase = createClient(
       process.env.SUPABASE_URL,
       process.env.SUPABASE_SERVICE_KEY
     );
-
-    // Validate session - using select without .single()
-    console.log('Looking up session...');
-    const { data: sessions, error: sessionError } = await supabase
-      .from('admin_sessions')
-      .select('*')
-      .eq('session_token', sessionToken);
-
-    console.log('Session lookup result:', { 
-      found: sessions?.length,
-      error: sessionError?.message 
-    });
-
-    if (sessionError) {
-      console.error('Database error:', sessionError);
-      return {
-        statusCode: 500,
-        headers,
-        body: JSON.stringify({ error: 'Database error', details: sessionError.message })
-      };
-    }
-
-    if (!sessions || sessions.length === 0) {
-      console.error('No session found with this token');
-      return {
-        statusCode: 401,
-        headers,
-        body: JSON.stringify({ error: 'Invalid session - not found in database' })
-      };
-    }
-
-    const session = sessions[0];
-    console.log('Session found:', {
-      username: session.username,
-      role: session.role,
-      expires: session.expires_at
-    });
-
-    // Check if session expired
-    const now = new Date();
-    const expiresAt = new Date(session.expires_at);
-    
-    if (expiresAt < now) {
-      console.error('Session expired:', { expiresAt, now });
-      return {
-        statusCode: 401,
-        headers,
-        body: JSON.stringify({ error: 'Session expired' })
-      };
-    }
-
-    // Check if user has admin role
-    if (session.role !== 'admin') {
-      console.error('User does not have admin role:', session.role);
-      return {
-        statusCode: 403,
-        headers,
-        body: JSON.stringify({ error: 'Forbidden - Admin access required' })
-      };
-    }
-
-    console.log('Session valid! Fetching visitors...');
 
     // Fetch all visitors
     const { data: visitors, error: visitorsError } = await supabase
@@ -111,15 +36,14 @@ exports.handler = async (event) => {
       .order('visited_at', { ascending: false });
 
     if (visitorsError) {
-      console.error('Error fetching visitors:', visitorsError);
+      console.error('Error fetching visitors:', visitorsError.message);
       return {
         statusCode: 500,
         headers,
-        body: JSON.stringify({ error: 'Failed to fetch analytics', details: visitorsError.message })
+        body: JSON.stringify({ error: 'Failed to fetch analytics' })
       };
     }
 
-    console.log(`Found ${visitors ? visitors.length : 0} visitors`);
 
     // Process all visitors (even those with NULL location data)
     const validVisitors = visitors || [];
@@ -181,14 +105,6 @@ exports.handler = async (event) => {
       recentVisitors
     };
 
-    console.log('Returning analytics:', {
-      totalVisitors,
-      philippinesVisitors,
-      internationalVisitors,
-      unknownLocationVisitors,
-      todayVisitors,
-      weekVisitors
-    });
 
     return {
       statusCode: 200,
@@ -197,13 +113,12 @@ exports.handler = async (event) => {
     };
 
   } catch (error) {
-    console.error('Unexpected error:', error);
+    console.error('Visitor stats error:', error.message);
     return {
       statusCode: 500,
       headers,
       body: JSON.stringify({ 
-        error: 'Internal server error',
-        message: error.message
+        error: 'Internal server error'
       })
     };
   }

@@ -291,7 +291,7 @@
 <body>
     <div class="container">
         <h1>RESUBMIT PAYMENT</h1>
-        <p class="subtitle">PYC 2027 - SMX Convention Center Davao, Mindanao</p>
+        <p class="subtitle">PYC 2027 &middot; Davao, Mindanao</p>
 
         <div id="alertMessage" class="alert"></div>
 
@@ -439,6 +439,31 @@
         emailInput.addEventListener('input', checkEmailMatch);
         confirmEmailInput.addEventListener('input', checkEmailMatch);
 
+        // Netlify refuses requests over 6 MB, which a 4.5 MB picture already reaches once it is
+        // encoded. Redraw anything over 1 MB at up to 1800 px, still sharp enough to read.
+        function shrinkIfBig(dataUrl, bytes) {
+            if (bytes <= 1024 * 1024) return Promise.resolve(dataUrl);
+            return new Promise(function(resolve) {
+                var img = new Image();
+                img.onload = function() {
+                    try {
+                        var scale = Math.min(1, 1800 / Math.max(img.naturalWidth, img.naturalHeight));
+                        var canvas = document.createElement('canvas');
+                        canvas.width = Math.round(img.naturalWidth * scale);
+                        canvas.height = Math.round(img.naturalHeight * scale);
+                        var ctx = canvas.getContext('2d');
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(0, 0, canvas.width, canvas.height);
+                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                        var small = canvas.toDataURL('image/jpeg', 0.85);
+                        resolve(small.length > 100 && small.length < dataUrl.length ? small : dataUrl);
+                    } catch (e) { resolve(dataUrl); }
+                };
+                img.onerror = function() { resolve(dataUrl); };
+                img.src = dataUrl;
+            });
+        }
+
         // Form submission
         document.getElementById('resubmitForm').addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -485,7 +510,7 @@
                 };
                 reader.onload = async function(e) {
                     try {
-                        const base64Image = e.target.result;
+                        const base64Image = await shrinkIfBig(e.target.result, file.size);
 
                         const response = await fetch('/.netlify/functions/resubmit-payment', {
                             method: 'POST',

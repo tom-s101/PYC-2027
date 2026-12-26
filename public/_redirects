@@ -1,0 +1,17 @@
+# Clean URLs - remove .html extension
+# /register opens the 2027 form. This file must stay in public/ (the folder Netlify publishes).
+/register    /register-v2.html    200
+# The 2026 form and payment page are gone; old links go to the 2027 form.
+/register.html   /register   301
+/payment         /register   301
+/payment.html    /register   301
+/success     /success.html     200
+/checkin     /checkin.html      200
+/meal        /meal.html         200
+/resubmit-payment  /resubmit-payment.html  200
+/admin-dashboard   /admin-dashboard.html   200
+/analytics-simple  /analytics-simple.html  200
+/register-v2  /register-v2.html  200
+/home-v2  /  301
+/about  /about.html  200
+/volunteer  /volunteer.html  200

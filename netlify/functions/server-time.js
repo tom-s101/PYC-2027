@@ -4,7 +4,7 @@
 
 exports.handler = async (event) => {
   const headers = {
-    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Origin': 'https://philippineyouthforchrist.org',
     'Access-Control-Allow-Headers': 'Content-Type',
     'Cache-Control': 'no-store, max-age=0',
     'Content-Type': 'application/json'

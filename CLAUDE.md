@@ -13,7 +13,8 @@ A full-stack conference registration, payment, accommodation, and check-in syste
 
 - **Event:** PYC 2027 — "Abide" (John 15:4, KJV on the site)
 - **Dates:** June 2–6, 2027 · opening night 6:00 PM Philippine Time
-- **Venue:** SMX Convention Center Davao, Davao City, Mindanao, Philippines
+- **Venue:** Davao, Mindanao; exact venue to be announced (Dec 26, 2026)
+- **Theme:** no official theme or banner yet (Dec 26, 2026): shown as to be announced. "Abide" / John 15:4 below is the earlier placeholder
 - (Previous: PYC 2026 — "Above and Beyond", June 3–7, 2026, Mountain View College)
 - **Audience:** SDA youth and young adults
 - **Public site:** https://philippineyouthforchrist.org
@@ -161,9 +162,13 @@ text on top, pill buttons. Source of truth: `public/index.html` (the 2027 landin
   small mobile copies — the developer wants full-res photos on every device. Netlify image
   compression is off in `netlify.toml` for the same reason.
   Placement (no repeats in feature spots): hero = slat-shutter (cover=meals-team, reveal on
-  scroll=prayer) · tiles=community, delegates, sabbath, session · quote bg=notes · closing
-  bg=media-team · gallery carousel = full album (all of the above + worship). New photos go
-  in the gallery first.
+  scroll=prayer) · everything else on the landing page comes from `public/img/landing/`:
+  tiles=friends, everyone-belongs, singers, panel (tile words sit at the bottom so they stay
+  off faces) · quote bg=kneeling-prayer · closing bg=arrivals · gallery carousel=the other nine.
+  The landing photos were picked by the developer in Dec 2026. The developer chose lighter
+  copies for these 15 (1500 to 2000px, q80) for phone data; the full-size set (2576px, q95) is in
+  commit 6315eba if they want to switch back. Cropped to leave out the media team's corner mark. The older photos are still used on
+  other pages (about, emails, share images), so don't delete them.
 - Logo: `public/img/pyc-logo.png` is a transparent-background version of
   `pyc-logo-white.png` (that file is a JPEG with a black box). Use the PNG on photos/dark UI.
 - Landing-page hero = **SlatShutterHero**, a line-for-line plain-JS port of the 21st.dev React
@@ -182,8 +187,6 @@ text on top, pill buttons. Source of truth: `public/index.html` (the 2027 landin
   fade-up reveals (`.rv`). Old 2026 wording restored: tagline, countdown label, exact
   Identity/Vision/Mission, Discover PYC video, Review and Herald quote, closing line,
   Spirit of PYC + contact intros.
-- Not themed on purpose: `index-2026.html` (old 2026 landing, kept only as a backup),
-  `special-welcome.html`, `monkey-*.html`, `stress-test.html`, `analytics67.html.html`.
 
 **2026 theme (legacy, for reference):**
 
@@ -264,7 +267,8 @@ roomSize 4. Auto-assign clusters by gender; respects locked rooms and whitelists
 
 All-inclusive per person, chosen by meal plan (`meal_plan` = `vegan`/`vegetarian`/`none`;
 `registration_fee`/`meal_fee` are 0, `total_amount` holds the price). **Confirmed by the
-developer: 2027 uses the same prices as 2026.**
+developer: 2027 uses the same prices as 2026.** Dec 26, 2026: prices are shown as TBA and
+sign-ups are held through `public/registration-switch.js` until the developer sets them.
 
 | Meal plan | Early bird | Regular |
 |---|---|---|
@@ -273,17 +277,16 @@ developer: 2027 uses the same prices as 2026.**
 | `none` (Without Meal) | 750 | 850 |
 
 `pricing_type` = `early_bird`/`regular`. Early-bird deadline: 2026 was Apr 15 11:59 PM PHT;
-**2027 is Apr 15, 2027 11:59 PM PHT** (in `register-v2.html` and
-`submit-registration-with-payment.js` — keep both in sync). Live 2026 files
-(`register.html`, `payment.html`, `submit-registration.js`, `email-helper.js`) still carry the
-2026 deadline; the developer will update those later.
+**2027 is Apr 15, 2027 11:59 PM PHT**; prices, dates and payment
+accounts live in ONE file, `netlify/functions/registration-settings.js`. The form asks the server for
+them (`registration-config.js`), which answers only while registration is open or a tester is logged in.
 
 ---
 
 ## 7. PAYMENT ACCOUNTS (round-robin)
 
 `payment_account` is stored as a **CODE**, not a name. The name mapping lives in
-`payment.html` (and is mirrored in `admin-dashboard.html` as `PAYMENT_ACCOUNT_LABELS`):
+`registration-settings.js` (and is mirrored in `admin-dashboard.html` as `PAYMENT_ACCOUNT_LABELS`):
 
 | Code | Receiver |
 |---|---|
@@ -295,15 +298,15 @@ developer: 2027 uses the same prices as 2026.**
 | bank_bdo | Alpha Beth Fofue (BDO) |
 | bank_bpi | Febie Gemere Gacusan (BPI) |
 
-`payment.html` assigns a GCash account by round-robin, shows the payer the name+number,
-and on proof upload sends `paymentAccount` (the code) + `paymentMethod` +
-`transactionReference`. **If you add/change an account in payment.html, update
+`register-v2.html` picks a GCash account at random, shows the payer the name+number,
+and on submit sends `paymentAccount` (the code) + `paymentMethod` +
+`transactionReference`. **If you add/change an account in registration-settings.js, update
 `PAYMENT_ACCOUNT_LABELS` in admin-dashboard.html too**, or the dashboard shows raw codes.
 
 **PYC confirmation numbers** are zero-padded to 4 digits (`PYC-0487`); users type `487`.
 Normalize: strip non-digits → `parseInt` → `PYC-` + `padStart(4,'0')`. Numbers are
-assigned **at payment-proof upload time** (in `upload-payment-proof.js`), not at
-registration. Group members each get their own sequential number.
+assigned when the sign-up is saved (`submit-registration-with-payment.js`). Group members each get
+their own sequential number. Numbers from `PYC-90001` up are staff tests (`test-mode.js`).
 
 ---
 
@@ -312,12 +315,9 @@ registration. Group members each get their own sequential number.
 | File | Purpose |
 |---|---|
 | `index.html` | Public landing page — 2027 "Abide" design (theme source of truth); all event facts in its `PYC = {…}` config block |
-| `index-2026.html` | Old 2026 landing page, backup only (not linked) |
-| `about.html` | `/about` — Who we are + **Officers** (photo, name, role, bio) + **Volunteers** + "Serve with us" CTA. Landing-page (gold) style |
+| `about.html` | `/about` — Who we are + "Serve with us" CTA (no officers or volunteer wall). Landing-page (gold) style |
 | `volunteer.html` | `/volunteer` — volunteer sign-up form (roles, days June 1 setup–June 6, contact, location, home church, optional PYC #, skills, minor consent). Registration (sand) style → `submit-volunteer.js` |
-| `team-data.js` | **Edit this to change officers/volunteers.** One data file used by `/about` (everyone) and the homepage "Serve with us" section (volunteers with `featured: true`, max 4). `photo: '/img/team/x.jpg'` or `''` for initials. Current entries are SAMPLE people — replace before announcing |
-| `register.html` | **Live** registration form (2026). Two-page flow: form → payment. |
-| `payment.html` | Payment page: round-robin GCash assignment + proof upload |
+| `registration-switch.js` | One switch for prices + sign-ups (`open`) and lodging (`lodgingOpen`); read by the pages and the functions |
 | `accommodations.html` | Public dorm reservation |
 | `tenting.html` | Public tent/camping reservation |
 | `admin-dashboard.html` | Main admin panel (see tabs below) |
@@ -326,14 +326,16 @@ registration. Group members each get their own sequential number.
 | `checkin.html` | Public registration check-in (mobile-first) |
 | `ac.html` | Accommodation check-in (renamed from accommodation-checkin.html) |
 | `reminder-email-preview.html` | Preview of the reminder email |
-| `register-v2.html` | **NEW 2027** wizard registration (`/register-v2`, not live yet — see §11) |
+| `register-v2.html` | **NEW 2027** wizard registration (`/register`, `/register-v2`; see §11) |
+| staff test page (uses `staff-test.js`) | admin login, then the held sign-up form opens in Testing mode. Not linked anywhere; the login is the protection |
+| `vendor/` | jsQR and SheetJS, served from our own site so staff pages run no outside scripts |
 
 ### admin-dashboard.html tabs (6)
 Check-In, GCash Payment Proofs, Resubmissions, All Registrations, **Payments**, Statistics.
 - `allRegistrations` cached on login.
 - Helpers: `adminConfirm(message, okLabel)`, `showAlert(elementId, msg, type)` (auto-hides
   5s), `formatShirtSize()`, `accountLabel()` + `PAYMENT_ACCOUNT_LABELS`.
-- SheetJS (xlsx 0.18.5 CDN) loaded for Excel export.
+- SheetJS (xlsx 0.18.5, `vendor/`) loaded for Excel export.
 - **Exports:** "Export to Excel" (full, Paid+Pending Review, with a "Meal & Shirt Totals"
   summary sheet) and "Export Check-In List" (name, shirt, phone, PYC, check-in status;
   sorted A–Z by last name). Both confirm counts via `adminConfirm`, use `showAlert`.
@@ -368,9 +370,8 @@ modals.
 
 ## 9. BACKEND FUNCTIONS (netlify/functions/)
 
-**Registration & payment:** `submit-registration.js` (creates row, status Pending),
-`upload-payment-proof.js` (adds proof, flips to Pending Review, assigns PYC, sends email +
-Telegram, saves payment_account/method/reference), `approve-payment.js`,
+**Registration & payment:** `submit-registration-with-payment.js` (one request saves everything),
+`registration-settings.js` + `registration-config.js` (prices, dates, accounts), `approve-payment.js`,
 `approve-resubmission.js`, `email-helper.js` (`sendConfirmationEmail`).
 
 **Admin/list/stats:** `admin-login.js` (accepts `ADMIN_USERNAME`/`ADMIN_PASSWORD` → role
@@ -379,10 +380,10 @@ success+sessionToken), `admin-validate-session.js`, `admin-logout.js`, `admin-li
 (paginated), `admin-stats.js` (paginated; counts **Paid+Pending Review only** for all
 sub-stats; age keys match DB), `admin-checkin.js`, `admin-search.js`,
 `md-registrant-full.js` (search, limit 30), various `admin-*` utilities (assign-pyc,
-update-gender, update-registration, send-email, pyc-lookup, registrant-details, etc.).
+update-registration, send-email, pyc-lookup, registrant-details, etc.).
 
-**Accommodation:** `submit-accommodation.js`, `accommodation-login.js` (NOT in working
-copies — credentials unknown, ask developer), `accommodation-checkin.js` (search/checkin/
+**Accommodation:** `lodging-guard.js` (hold + email and PYC number check for every public lodging
+function), `upload-accommodation-proof.js` (creates the reservation), `accommodation-login.js`, `accommodation-checkin.js` (search/checkin/
 undo/stats + **`all_reservations`** action used by ac.html room map), `accommodation-stats.js`,
 `auto-assign-rooms.js` (GET returns `halls = {hallName:[rooms]}`; POST `move_member`
 `{sourcePyc, targetHall, targetRoomNumber}`; respects locked rooms; backfill caps at hall
@@ -400,7 +401,7 @@ ping, Brevo confirmation email (both non-fatal). Needs `add-volunteer-applicatio
 column tracks who's been emailed; counts via `count:'exact'`; sends to Paid only;
 admin-dashboard loops calling it until `done`). `resend-emails.js`. `server-time.js`.
 
-**Telegram:** notifications fire from `upload-payment-proof.js` on proof submission.
+**Telegram:** notifications fire from `submit-registration-with-payment.js`.
 
 ---
 
@@ -442,10 +443,7 @@ stays live and untouched until v2 is proven.
 - **QR code:** email-only, generated when admin **approves** payment (status→Paid). Encodes
   the **plain PYC number** (trust-based event; signed token declined). Use `qrcode` npm in
   the approval email function, embed as inline base64.
-- **All current fields stay REQUIRED.** **Gender bug fixed:** current register.html only
-  had `required` on the Male radio; v2 validates gender explicitly in JS.
-- **Merged backend (to build):** `submit-registration-with-payment.js` does what
-  `submit-registration.js` + `upload-payment-proof.js` do, in one commit at proof time.
+- **All current fields stay REQUIRED.** v2 validates gender explicitly in JS.
 
 ### Build order (from the spec)
 1. ✅ **Wizard shell** (`public/register-v2.html`).
@@ -471,7 +469,7 @@ stays live and untouched until v2 is proven.
    the PYC number is printed under it as a fallback.
 7. End-to-end test in parallel with live system (local harness run passed; still needs a real
    Netlify deploy-preview test against Supabase/Brevo).
-8. Switch register.html → register-v2 only when fully verified.
+8. ✅ `/register` opens this form; the 2026 form and its functions are removed (git history has them).
 
 GCash account in v2: no DB row exists before submit, so the browser picks one of A–D at
 random (kept per tab in sessionStorage `v2PaymentAccount`) instead of the server-side count.
@@ -529,9 +527,22 @@ realistic load.
 
 ## 13. SECURITY
 
-- Admin auth via Netlify env vars: `ADMIN_USERNAME`/`ADMIN_PASSWORD` and
-  `CHECKIN_USERNAME`/`CHECKIN_PASSWORD`. Sessions stored in a Supabase table; rate limiting
-  (5 attempts), 15-min lockout, secure session tokens, auto-logout on invalid session.
+- **Logins** (names in `env.example`): `login-guard.js` checks the name and password for every staff
+  login: 5 wrong tries per address, then 15 minutes. The count is kept in `login_attempts` when
+  `sql/04-login-attempts.sql` has been run, otherwise in memory (resets, not shared between copies).
+- **Sessions:** `admin-auth-helper.js`. Random token in the browser, `<role>.<hash>` in
+  `admin_sessions.session_token`. The table has NO role column: don't add one to an insert.
+- **Roles:** `requireAdmin(event, [roles])`; admin only when no list is given. `checkin` = check-in and
+  meals, `accommodation` = lodging, `tester` = the held sign-up form and test clean-up only.
+  `forRole()` trims registrant fields for the smaller logins.
+- **Holds** are enforced on the server: `open` in the sign-up function, `lodgingOpen` through
+  `withLodgingOpen()`. The only way past the sign-up hold is a live `tester` session.
+- **Test sign-ups:** `other_source = 'STAFF TEST'`, numbers from PYC-90001, left out of
+  `admin-stats`, `admin-list-all` (unless admin asks `?tests=1`) and plate counts.
+- **PYC numbers run in order**, so a number is never proof of who someone is. Public functions need
+  the matching email too, and a companion's full name.
+- Uploads go through `image-check.js` (5 MB, JPG/PNG/WebP by content). Paid records can't be changed
+  from a public function. Security headers are in `netlify.toml`.
 - Supabase service key + Brevo + Telegram tokens live in Netlify env vars (never in repo).
 - No PII in console logs (was a past leak — removed). No DevTools anyway.
 
@@ -563,7 +574,8 @@ realistic load.
 - `diagnose-girls-dorms.sql` — a diagnostic query for dorm gender issues.
 - `add-volunteer-applications-table.sql` — creates `volunteer_applications` (REQUIRED before
   `/volunteer` can save sign-ups). Includes handy queries (all sign-ups, count per area).
-- Future: `meal_redemptions` table for the 2027 meal-QR system (not yet created).
+- `sql/03-meal-redemptions.sql` — table for the meal page (not run yet).
+- `sql/04-login-attempts.sql` — optional table that makes the login limit hold everywhere (not run yet).
 
 ---
 
@@ -571,27 +583,20 @@ realistic load.
 
 - **Next:** deploy-preview test of register-v2 end to end (real Supabase/Brevo/Telegram),
   then switch over. Netlify must install the new `qrcode` dependency (package.json).
-- Update the 2026 early-bird date in live `register.html`/`payment.html`/
-  `submit-registration.js`/`email-helper.js` (developer will do this later).
-- Branding text in pages + emails is now PYC 2027 / Abide / John 15:4 / June 2–6 / SMX
-  Convention Center Davao, and the 2026 poster (`IMG_3908.jpeg`) was replaced by
+- Branding text in pages + emails is now PYC 2027 / Abide / John 15:4 / June 2–6 / Location
+  TBA, and the 2026 poster was replaced by
   `img/worship.jpg` (pages, og:image, email banners, success-page share banner). Swap in a
   real 2027 poster when one exists.
 - NOT changed (logic dates — developer to update): registration/accommodation close dates in
-  `server-time.js`, `submit-registration.js`, closed-state messages ("ended on May 20/22,
-  2026"), Mindanao dorm unlock date, 2026 early-bird dates in live register/payment.
-  Because those 2026 close dates have passed, the OLD register/accommodations/tenting pages
-  currently show their "closed" screens.
+  `server-time.js`, `submit-tent.js`, `upload-accommodation-proof.js`, the "ended on May 22, 2026"
+  messages and the Mindanao dorm unlock date. Set them before opening lodging.
 - `PYC_2026_Minor_Waiver.pdf` and the `PYC2026_RoomAssignments` Google Sheet name are still
   2026 — replace the PDF and rename references when ready.
-- DONE: the 2027 landing page is now `public/index.html` (old one kept as
-  `index-2026.html`; `/home-v2` redirects to `/`).
-- Replace the SAMPLE officers/volunteers in `public/team-data.js` with real people + photos
-  (`public/img/team/`) before sharing `/about`. Run `add-volunteer-applications-table.sql`
+- DONE: the 2027 landing page is now `public/index.html` (`/home-v2` redirects to `/`).
+- Run `add-volunteer-applications-table.sql`
   before sharing `/volunteer`. No dashboard view of volunteer sign-ups yet (Supabase table
   + Telegram only) — could add a tab to admin-dashboard/md.
 - "Check my status" page (self-service lookup) — top-bar link shows "coming soon" for now.
-- Obtain `accommodation-login.js` (not in working copies) if accommodation login needs changes.
 - Consider the QR check-in + meal redemption system for 2027 (§11 future).
 
 ---

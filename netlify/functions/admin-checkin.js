@@ -1,6 +1,12 @@
+const { requireAdmin, forRole } = require('./admin-auth-helper');
 const { createClient } = require('@supabase/supabase-js');
 
 exports.handler = async (event, context) => {
+  // Staff login required; the list says which logins may use this (admin only when there is no list).
+  if (event.httpMethod !== 'OPTIONS') {
+    const denied = await requireAdmin(event, ['admin', 'checkin']);
+    if (denied) return denied;
+  }
   if (event.httpMethod !== 'POST') {
     return { statusCode: 405, body: JSON.stringify({ error: 'Method not allowed' }) };
   }
@@ -31,7 +37,7 @@ exports.handler = async (event, context) => {
       .single();
 
     if (updateError) {
-      console.error('Check-in error:', updateError);
+      console.error('Check-in error:', updateError && updateError.message);
       throw new Error('Check-in failed: ' + updateError.message);
     }
 
@@ -51,16 +57,19 @@ exports.handler = async (event, context) => {
       body: JSON.stringify({
         success: true,
         message: isCheckin ? 'Checked in successfully!' : 'Check-in undone',
-        record: record,
+        record: forRole(event, [record])[0],
         groupMembers: groupMembers.length > 1 ? groupMembers : []
       })
     };
 
   } catch (error) {
-    console.error('Admin checkin error:', error);
+    console.error('Admin checkin error:', error && error.message);
     return {
       statusCode: 500,
-      body: JSON.stringify({ error: error.message })
+      body: JSON.stringify({ error: 'Check-in failed. Please try again.' })
     };
   }
 };
+
+// Turn payment-screenshot addresses into short-lived signed links (private bucket).
+exports.handler = require('./proof-url-helper').withSignedProofUrls(exports.handler);

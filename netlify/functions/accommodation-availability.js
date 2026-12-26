@@ -2,7 +2,7 @@ const { createClient } = require('@supabase/supabase-js');
 
 exports.handler = async (event, context) => {
   const headers = {
-    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Origin': 'https://philippineyouthforchrist.org',
     'Access-Control-Allow-Headers': 'Content-Type',
     'Content-Type': 'application/json'
   };
@@ -28,7 +28,7 @@ exports.handler = async (event, context) => {
       body: JSON.stringify({ success: true, accommodations: data })
     };
   } catch (error) {
-    console.error('Availability error:', error);
+    console.error('Availability error:', error && error.message);
     return {
       statusCode: 500,
       headers,

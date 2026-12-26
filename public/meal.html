@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+/* Admin login: attach this page's session token to every call to our Netlify functions. */
+(function () {
+  var TOKEN_KEY = 'mealSessionToken';
+  var origFetch = window.fetch;
+  window.fetch = function (input, init) {
+    try {
+      var url = typeof input === 'string' ? input : (input && input.url) || '';
+      var token = localStorage.getItem(TOKEN_KEY);
+      if (token && url.indexOf('/.netlify/functions/') !== -1) {
+        init = init || {};
+        var h = new Headers(init.headers || {});
+        if (!h.has('Authorization')) h.set('Authorization', 'Bearer ' + token);
+        init.headers = h;
+      }
+    } catch (e) {}
+    return origFetch.call(this, input, init);
+  };
+})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>PYC 2027 · Meal Check</title>
+<link rel="icon" href="/favicon.ico">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #1c1c1e; color: #f5f5f5; }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 20px 16px 60px; }
+  h1 { color: #c9b897; font-size: 1.5rem; margin: 8px 0 18px; text-align: center; }
+  .card { background: rgba(255,255,255,0.04); border: 1px solid rgba(201,184,151,0.25); border-radius: 14px; padding: 18px; margin-bottom: 16px; }
+  label { display: block; font-weight: 600; color: #c9b897; margin-bottom: 6px; font-size: 0.9rem; }
+  input, select { width: 100%; min-height: 50px; padding: 12px 14px; border-radius: 10px; border: 1px solid rgba(201,184,151,0.35); background: rgba(0,0,0,0.3); color: #f5f5f5; font-size: 16px; }
+  .btn { display: block; width: 100%; min-height: 54px; margin-top: 12px; border: none; border-radius: 10px; background: #c9b897; color: #1c1c1e; font-weight: 800; font-size: 1.05rem; cursor: pointer; }
+  .btn.secondary { background: rgba(201,184,151,0.15); color: #c9b897; border: 1px solid rgba(201,184,151,0.45); }
+  .row { display: flex; gap: 10px; align-items: stretch; }
+  .row > * { flex: 1; }
+  .prefix { flex: 0 0 auto; display: flex; align-items: center; padding: 0 14px; border-radius: 10px 0 0 10px; background: rgba(201,184,151,0.18); color: #c9b897; font-weight: 700; border: 1px solid rgba(201,184,151,0.35); border-right: none; }
+  .row .code { border-radius: 0 10px 10px 0; }
+  #result { display: none; border-radius: 16px; padding: 26px 18px; text-align: center; margin-bottom: 16px; }
+  #result.ok { display: block; background: rgba(39,174,96,0.18); border: 3px solid #27ae60; }
+  #result.no { display: block; background: rgba(231,76,60,0.18); border: 3px solid #e74c3c; }
+  #result .big { font-size: 2rem; font-weight: 900; }
+  #result.ok .big { color: #2ecc71; }
+  #result.no .big { color: #ff6b5b; }
+  #result .name { font-size: 1.3rem; font-weight: 700; margin-top: 8px; }
+  #result .plan { font-size: 1.15rem; margin-top: 6px; color: #c9b897; font-weight: 700; }
+  #result .why { margin-top: 8px; font-size: 1rem; }
+  .counts { display: flex; gap: 10px; text-align: center; }
+  .counts div { flex: 1; background: rgba(0,0,0,0.25); border-radius: 10px; padding: 10px 4px; }
+  .counts b { display: block; font-size: 1.5rem; color: #c9b897; }
+  .msg { min-height: 1.3em; margin-top: 10px; color: #e74c3c; font-size: 0.92rem; }
+  .top { display: flex; justify-content: space-between; align-items: center; color: rgba(245,245,245,0.6); font-size: 0.85rem; }
+  .link { background: none; border: none; color: #c9b897; font-size: 0.9rem; cursor: pointer; padding: 8px; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🍽️ PYC 2027 Meal Check</h1>
+
+  <!-- Login -->
+  <div id="loginBox" class="card hidden">
+    <label for="username">Username</label>
+    <input id="username" autocomplete="username" autocapitalize="off">
+    <label for="password" style="margin-top:12px;">Password</label>
+    <input id="password" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')login();">
+    <button class="btn" onclick="login()">Log in</button>
+    <div class="msg" id="loginMsg"></div>
+  </div>
+
+  <!-- Scanner -->
+  <div id="mainBox" class="hidden">
+    <div class="top"><span id="whoami"></span><button class="link" onclick="logout()">Log out</button></div>
+
+    <div class="card">
+      <label for="mealSlot">Meal being served</label>
+      <select id="mealSlot" onchange="onSlotChange()"></select>
+      <div class="counts" style="margin-top:12px;">
+        <div><b id="cVegan">0</b>Vegan</div>
+        <div><b id="cVeg">0</b>Vegetarian</div>
+        <div><b id="cTotal">0</b>Served</div>
+      </div>
+    </div>
+
+    <div id="result"><div class="big"></div><div class="name"></div><div class="plan"></div><div class="why"></div></div>
+
+    <div class="card">
+      <button class="btn" onclick="startScanning()">📷 Scan name tags</button>
+      <label for="code" style="margin-top:16px;">Or type the PYC number</label>
+      <div class="row">
+        <span class="prefix">PYC-</span>
+        <input id="code" class="code" inputmode="numeric" placeholder="0487" onkeydown="if(event.key==='Enter')checkTyped();">
+      </div>
+      <button class="btn secondary" onclick="checkTyped()">Check</button>
+      <div class="msg" id="mainMsg"></div>
+    </div>
+  </div>
+</div>
+
+<script src="/qr-scanner.js"></script>
+<script>
+  var TOKEN_KEY = 'mealSessionToken';
+  var SLOT_KEY = 'mealSlotChoice';
+  var busy = false;
+
+  function $(id) { return document.getElementById(id); }
+  function show(id, on) { $(id).classList.toggle('hidden', !on); }
+  function planLabel(p) {
+    var map = { vegan: 'VEGAN', vegetarian: 'VEGETARIAN', full: 'FULL MEAL', half: 'HALF MEAL' };
+    return map[String(p || '').toLowerCase()] || '';
+  }
+
+  async function api(path, opts) {
+    var res = await fetch('/.netlify/functions/' + path, opts);
+    if (res.status === 401) { localStorage.removeItem(TOKEN_KEY); showLogin('Your login expired. Please log in again.'); throw new Error('unauthorized'); }
+    var data = null; try { data = await res.json(); } catch (e) {}
+    if (!res.ok || !data) throw new Error((data && data.error) || 'Server error (' + res.status + ').');
+    return data;
+  }
+
+  function showLogin(msg) { show('mainBox', false); show('loginBox', true); $('loginMsg').textContent = msg || ''; }
+
+  async function login() {
+    $('loginMsg').textContent = '';
+    try {
+      var res = await fetch('/.netlify/functions/admin-login', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: $('username').value.trim(), password: $('password').value })
+      });
+      var d = await res.json();
+      if (!res.ok || !d.success) { $('loginMsg').textContent = d.error || 'Wrong username or password.'; return; }
+      localStorage.setItem(TOKEN_KEY, d.sessionToken);
+      localStorage.setItem('mealUsername', $('username').value.trim());
+      $('password').value = '';
+      start();
+    } catch (e) { $('loginMsg').textContent = 'Could not reach the server.'; }
+  }
+
+  async function logout() {
+    var t = localStorage.getItem(TOKEN_KEY);
+    localStorage.removeItem(TOKEN_KEY);
+    try { await fetch('/.netlify/functions/admin-logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sessionToken: t }) }); } catch (e) {}
+    showLogin('');
+  }
+
+  async function start() {
+    try {
+      var d = await api('meal-redeem?slots=1');
+      var sel = $('mealSlot'); sel.innerHTML = '';
+      d.slots.forEach(function (s) { var o = document.createElement('option'); o.value = s.id; o.textContent = s.label; sel.appendChild(o); });
+      var saved = localStorage.getItem(SLOT_KEY);
+      if (saved && d.slots.some(function (s) { return s.id === saved; })) sel.value = saved;
+      $('whoami').textContent = 'Logged in as ' + (localStorage.getItem('mealUsername') || 'staff');
+      show('loginBox', false); show('mainBox', true);
+      refreshCounts();
+    } catch (e) { if (e.message !== 'unauthorized') showLogin(e.message); }
+  }
+
+  function onSlotChange() { localStorage.setItem(SLOT_KEY, $('mealSlot').value); $('result').className = ''; refreshCounts(); }
+
+  async function refreshCounts() {
+    try {
+      var d = await api('meal-redeem?mealSlot=' + encodeURIComponent($('mealSlot').value));
+      $('cVegan').textContent = d.counts.vegan; $('cVeg').textContent = d.counts.vegetarian; $('cTotal').textContent = d.counts.total;
+    } catch (e) {}
+  }
+
+  function showResult(d) {
+    var r = $('result');
+    r.className = d.allowed ? 'ok' : 'no';
+    r.querySelector('.big').textContent = d.allowed ? '✅ SERVE' : '⛔ STOP';
+    var p = d.person || {};
+    r.querySelector('.name').textContent = (p.name || '') + (p.nickname ? ' (' + p.nickname + ')' : '') + '  ·  ' + d.code;
+    r.querySelector('.plan').textContent = planLabel(p.mealPlan);
+    var why = d.reason || '';
+    if (d.redeemedAt) why += ' At ' + new Date(d.redeemedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '.';
+    r.querySelector('.why').textContent = why;
+    r.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  async function check(code) {
+    if (busy) return; busy = true; $('mainMsg').textContent = '';
+    try {
+      var d = await api('meal-redeem', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: code, mealSlot: $('mealSlot').value }) });
+      showResult(d);
+      if (PYCScanner.isOpen()) {
+        var p = d.person || {};
+        PYCScanner.message((d.allowed ? '✅ SERVE · ' + planLabel(p.mealPlan) : '⛔ STOP · ' + (d.reason || '')) + '\n' + (p.name || d.code), d.allowed ? '#2ecc71' : '#ff6b5b', true);
+      }
+      if (d.allowed) refreshCounts();
+    } catch (e) { if (e.message !== 'unauthorized') $('mainMsg').textContent = e.message; }
+    finally { busy = false; }
+  }
+
+  function checkTyped() {
+    var digits = $('code').value.replace(/\D/g, '');
+    if (!digits) { $('mainMsg').textContent = 'Type the number on the name tag, e.g. 487.'; return; }
+    $('code').value = '';
+    check('PYC-' + String(parseInt(digits, 10)).padStart(4, '0'));
+  }
+
+  function startScanning() {
+    PYCScanner.open({ title: 'Scan name tags · ' + $('mealSlot').selectedOptions[0].textContent, keepOpen: true, onCode: function (code) { check(code); } });
+  }
+
+  if (localStorage.getItem(TOKEN_KEY)) start(); else showLogin('');
+</script>
+</body>
+</html>

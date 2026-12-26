@@ -1,3 +1,4 @@
+const { requireAdmin } = require('./admin-auth-helper');
 const { createClient } = require('@supabase/supabase-js');
 
 // Admin tool: create accommodation reservations for volunteers (or any admin-added
@@ -37,8 +38,13 @@ function sanitize(s, max) {
 }
 
 exports.handler = async (event) => {
+  // Staff login required; the list says which logins may use this (admin only when there is no list).
+  if (event.httpMethod !== 'OPTIONS') {
+    const denied = await requireAdmin(event, ['admin', 'accommodation']);
+    if (denied) return denied;
+  }
   const headers = {
-    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Origin': 'https://philippineyouthforchrist.org',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     'Content-Type': 'application/json'
   };
@@ -173,7 +179,7 @@ exports.handler = async (event) => {
         .single();
 
       if (insErr) {
-        console.error('Insert error for ' + v.name + ':', insErr.message);
+        console.error('Insert error:', insErr.message);
         return { statusCode: 500, headers, body: JSON.stringify({
           error: 'Failed to create reservation for ' + v.name + ': ' + insErr.message
         }) };
@@ -249,7 +255,10 @@ exports.handler = async (event) => {
       })
     };
   } catch (err) {
-    console.error('admin-create-volunteer-reservation error:', err);
+    console.error('admin-create-volunteer-reservation error:', err && err.message);
     return { statusCode: 500, headers, body: JSON.stringify({ error: 'Server error: ' + err.message }) };
   }
 };
+
+// Turn payment-screenshot addresses into short-lived signed links (private bucket).
+exports.handler = require('./proof-url-helper').withSignedProofUrls(exports.handler);

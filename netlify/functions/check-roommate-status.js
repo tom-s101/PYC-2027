@@ -1,88 +1,32 @@
 const { createClient } = require('@supabase/supabase-js');
+const { isRateLimited } = require('./abuse-guard');
+const { withLodgingOpen, findOwn } = require('./lodging-guard');
+const { up, membersOf, activeRequests } = require('./roommate-requests');
 
-exports.handler = async (event) => {
-  const headers = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'Content-Type',
-    'Content-Type': 'application/json'
-  };
+// Shows a person their own roommate request, or the one they are in. Needs their email + PYC number.
+const headers = { 'Access-Control-Allow-Origin': 'https://philippineyouthforchrist.org', 'Access-Control-Allow-Headers': 'Content-Type', 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
+const reply = (statusCode, body) => ({ statusCode, headers, body: JSON.stringify(body) });
+const show = r => membersOf(r).map(m => ({ name: m.name, pycNumber: m.pycNumber }));
 
+exports.handler = withLodgingOpen(async (event) => {
   if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers, body: '' };
-  if (event.httpMethod !== 'POST') return { statusCode: 405, headers, body: JSON.stringify({ error: 'Method not allowed' }) };
-
+  if (event.httpMethod !== 'POST') return reply(405, { error: 'Method not allowed' });
+  if (isRateLimited(event, 'roommate-status', 20, 10 * 60 * 1000)) return reply(429, { error: 'Too many tries. Please wait a few minutes.' });
   try {
-    const parsed = JSON.parse(event.body);
-    const pycNumber = (parsed.pycNumber || '').trim().toUpperCase();
-    const registrationId = parsed.registrationId || '';
-
-    if (!pycNumber) {
-      return { statusCode: 400, headers, body: JSON.stringify({ error: 'PYC number required.' }) };
-    }
-
+    const b = JSON.parse(event.body || '{}');
     const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_KEY);
-
-    // Check if this person has made their own request
-    const { data: ownRequest } = await supabase
-      .from('roommate_requests')
-      .select('*')
-      .eq('requester_pyc', pycNumber)
-      .eq('status', 'Active');
-
-    if (ownRequest && ownRequest.length > 0) {
-      const req = ownRequest[0];
-      return {
-        statusCode: 200,
-        headers,
-        body: JSON.stringify({
-          hasOwnRequest: true,
-          requestId: req.id,
-          requestedMembers: req.requested_members,
-          requestedBy: null,
-          requesterName: null
-        })
-      };
-    }
-
-    // Check if this person has been requested by someone else
-    const { data: allRequests } = await supabase
-      .from('roommate_requests')
-      .select('*')
-      .eq('status', 'Active');
-
-    let requestedBy = null;
-    let requesterName = null;
-    let requestedMembers = null;
-    let requestId = null;
-
-    if (allRequests) {
-      for (const req of allRequests) {
-        const members = Array.isArray(req.requested_members) ? req.requested_members : [];
-        for (const m of members) {
-          if (m.pycNumber && m.pycNumber.toUpperCase() === pycNumber) {
-            requestedBy = req.requester_pyc;
-            requesterName = req.requester_name;
-            requestedMembers = members;
-            requestId = req.id;
-            break;
-          }
-        }
-        if (requestedBy) break;
-      }
-    }
-
-    return {
-      statusCode: 200,
-      headers,
-      body: JSON.stringify({
-        hasOwnRequest: false,
-        requestId: requestId,
-        requestedBy: requestedBy,
-        requesterName: requesterName,
-        requestedMembers: requestedMembers
-      })
-    };
+    const me = await findOwn(supabase, b.email, b.pycNumber);
+    if (!me) return reply(403, { error: 'Email and PYC number do not match.' });
+    const pyc = up(me.confirmation_number);
+    const { all } = await activeRequests(supabase);
+    const own = all.find(r => up(r.requester_pyc) === pyc);
+    if (own) return reply(200, { hasOwnRequest: true, requestedMembers: show(own) });
+    const by = all.find(r => membersOf(r).some(m => up(m.pycNumber) === pyc));
+    return reply(200, by
+      ? { hasOwnRequest: false, requestedBy: true, requesterName: by.requester_name, requestedMembers: show(by) }
+      : { hasOwnRequest: false, requestedBy: null, requesterName: null, requestedMembers: null });
   } catch (err) {
-    console.error('Check roommate status error:', err);
-    return { statusCode: 500, headers, body: JSON.stringify({ error: 'Server error.' }) };
+    console.error('Check roommate status error:', err.message);
+    return reply(500, { error: 'Server error.' });
   }
-};
+});

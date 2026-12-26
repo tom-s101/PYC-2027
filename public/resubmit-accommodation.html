@@ -1,6 +1,7 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-hold="lodging">
 <head>
+    <script src="/registration-switch.js?v=3"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="format-detection" content="telephone=no">
@@ -173,14 +174,14 @@
 
         const params=new URLSearchParams(window.location.search);
         const reservationId=params.get('id');
-        let paymentAccount='A';
+        let paymentAccount='A', verifiedEmail='';
 
         if(!reservationId){document.getElementById('loadingState').innerHTML='<p style="color:#e74c3c;">No reservation ID provided. Check your email for the correct link.</p>';
-        }else{loadReservation();}
+        }else{document.getElementById('loadingState').style.display='none';document.getElementById('verifySection').style.display='block';}
 
-        async function loadReservation(){
+        async function loadReservation(email){
             try{
-                const res=await fetch('/.netlify/functions/accommodation-search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:reservationId,searchType:'id'})});
+                const res=await fetch('/.netlify/functions/accommodation-search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:reservationId,searchType:'id',email})});
                 const data=await res.json();
                 if(data.results&&data.results.length>0){
                     const r=data.results[0]; window._reservationData=r;
@@ -194,10 +195,11 @@
                     if(gc.qr){document.getElementById('gcashQR').src=gc.qr;document.getElementById('gcashQR').style.display='block';}
                     let bh='';BANK_OPTIONS.forEach(b=>{bh+='<div class="bopt" data-bank="'+b.id+'" onclick="selectBank(\''+b.id+'\')" style="background:rgba(255,255,255,0.03);border:2px solid rgba(201, 184, 151,0.2);border-radius:10px;padding:12px;margin-bottom:8px;cursor:pointer;transition:all 0.3s;"><div style="font-size:12px;color:rgba(245,245,245,0.5);">'+b.bank+'</div><div style="font-size:14px;font-weight:700;color:#c9b897;margin-top:2px;">'+b.name+'</div><div style="font-size:16px;font-weight:800;color:#f5f5f5;margin-top:2px;">'+b.number+'</div><img src="'+b.qr+'" alt="QR" class="bqr" style="display:none;width:100%;max-width:200px;margin:8px auto 0;border-radius:8px;"></div>';});
                     document.getElementById('bankOptionsList').innerHTML=bh;
-                    document.getElementById('loadingState').style.display='none';
-                    document.getElementById('verifySection').style.display='block';
-                }else{document.getElementById('loadingState').innerHTML='<p style="color:#e74c3c;">Reservation not found.</p>';}
-            }catch(e){document.getElementById('loadingState').innerHTML='<p style="color:#e74c3c;">Error loading: '+e.message+'</p>';}
+                    verifiedEmail=email;
+                    return true;
+                }
+            }catch(e){}
+            return false;
         }
 
         function switchTab(tab){
@@ -211,7 +213,7 @@
         }
         function showAlert(msg,type){document.getElementById('alertBox').innerHTML=`<div class="alert alert-${type}">${msg}</div>`;window.scrollTo({top:0,behavior:'smooth'});}
 
-        function verifyIdentity() {
+        async function verifyIdentity() {
             const name = document.getElementById('verifyName').value.trim();
             const email = document.getElementById('verifyEmail').value.trim().toLowerCase();
             const emailConfirm = document.getElementById('verifyEmailConfirm').value.trim().toLowerCase();
@@ -237,25 +239,14 @@
                 return;
             }
 
-            // Check against reservation data
-            const r = window._reservationData;
-            if (r) {
-                const rName = (r.registrant_name || '').toLowerCase();
-                const rEmail = (r.registrant_email || '').toLowerCase();
-                if (email !== rEmail) {
-                    alertBox.innerHTML = '<div class="alert alert-error">Email does not match the reservation. Please use the email you registered with.</div>';
-                    return;
-                }
-                if (!rName.includes(name.toLowerCase()) && !name.toLowerCase().includes(rName)) {
-                    // Partial match is OK - just warn but allow
-                    const nameParts = name.toLowerCase().split(/\s+/);
-                    const rParts = rName.split(/\s+/);
-                    const hasMatch = nameParts.some(p => rParts.some(rp => rp.includes(p) || p.includes(rp)));
-                    if (!hasMatch) {
-                        alertBox.innerHTML = '<div class="alert alert-error">Name does not match the reservation. Please enter the name you registered with.</div>';
-                        return;
-                    }
-                }
+            // The server checks the email against the reservation
+            const btn = document.getElementById('verifyBtn');
+            btn.disabled = true;
+            const ok = await loadReservation(email);
+            btn.disabled = false;
+            if (!ok) {
+                alertBox.innerHTML = '<div class="alert alert-error">We could not find that reservation with this email. Please use the email you reserved with.</div>';
+                return;
             }
 
             // Verified! Show payment form
@@ -285,7 +276,7 @@
                 const reader=new FileReader();
                 reader.onload=async function(ev){
                     const res=await fetch('/.netlify/functions/upload-accommodation-proof',{method:'POST',headers:{'Content-Type':'application/json'},
-                        body:JSON.stringify({reservationId,imageBase64:ev.target.result,fileName:file.name,paymentMethod:method,paymentAccount:method==='Bank Transfer'?'bank_'+selectedBankId:paymentAccount,transactionReference:refValue})});
+                        body:JSON.stringify({reservationId,registrantEmail:verifiedEmail,imageBase64:ev.target.result,fileName:file.name,paymentMethod:method,paymentAccount:method==='Bank Transfer'?'bank_'+selectedBankId:paymentAccount,transactionReference:refValue})});
                     const data=await res.json();
                     if(res.ok&&data.success){
                         document.getElementById('loadingOverlay').classList.add('active');

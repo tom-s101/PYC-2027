@@ -1,3 +1,4 @@
+const { requireAdmin } = require('./admin-auth-helper');
 const { createClient } = require('@supabase/supabase-js');
 const { sendConfirmationEmail, sendApprovalReceiptEmail } = require('./email-helper');
 const { sendPendingEmail, sendApprovedEmail } = require('./accommodation-email-helper');
@@ -20,8 +21,13 @@ const { sendPendingEmail, sendApprovedEmail } = require('./accommodation-email-h
 // Output: { success, total, totalNoWindow, sent, failed, items: [...] }
 
 exports.handler = async (event) => {
+  // Staff login required; the list says which logins may use this (admin only when there is no list).
+  if (event.httpMethod !== 'OPTIONS') {
+    const denied = await requireAdmin(event);
+    if (denied) return denied;
+  }
   const headers = {
-    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Origin': 'https://philippineyouthforchrist.org',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     'Content-Type': 'application/json'
   };
@@ -325,7 +331,10 @@ exports.handler = async (event) => {
       })
     };
   } catch (err) {
-    console.error('resend-emails error:', err);
+    console.error('resend-emails error:', err && err.message);
     return { statusCode: 500, headers, body: JSON.stringify({ error: 'Server error: ' + err.message }) };
   }
 };
+
+// Turn payment-screenshot addresses into short-lived signed links (private bucket).
+exports.handler = require('./proof-url-helper').withSignedProofUrls(exports.handler);

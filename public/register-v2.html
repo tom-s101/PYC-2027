@@ -1,6 +1,7 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-hold="registration">
 <head>
+    <script src="/registration-switch.js?v=3"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Register — PYC 2027</title>
@@ -187,7 +188,8 @@
 
         .radio-group, .checkbox-group { display: flex; gap: 18px; flex-wrap: wrap; }
         .radio-option, .checkbox-group { display: flex; align-items: center; gap: 8px; }
-        .radio-option input, .checkbox-group input { width: 20px; height: 20px; accent-color: var(--secondary-gold); }
+        .checkbox-group { flex-wrap: nowrap; }
+        .radio-option input, .checkbox-group input { width: 20px; height: 20px; accent-color: var(--secondary-gold); flex: 0 0 auto; }
         .radio-option label, .checkbox-group label { margin: 0; font-weight: 400; cursor: pointer; }
 
         .hidden { display: none !important; }
@@ -296,7 +298,7 @@
     <div class="container">
         <div class="header">
             <h1>PYC 2027 Registration</h1>
-            <p>Abide &middot; June 2–6, 2027 &middot; SMX Convention Center Davao</p>
+            <p>June 2–6, 2027 &middot; Davao, Mindanao &middot; Venue to be announced</p>
         </div>
 
         <!-- Progress -->
@@ -321,6 +323,8 @@
             <!-- ============ STEP 1: INFORMATION ============ -->
             <div class="step active" id="step1">
                 <h2 class="section-header">Choose Your Options</h2>
+                <!-- Spam trap: hidden from people, bots fill it in -->
+                <div aria-hidden="true" style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden;"><label>Website <input type="text" id="website" tabindex="-1" autocomplete="off"></label></div>
                 <div id="earlyBirdNote" class="alert alert-info"></div>
                 <div class="form-group">
                     <label>Meal Plan <span class="required">*</span></label>
@@ -661,7 +665,7 @@
         </div>
     </div>
 
-    <div class="total-bar show" id="totalBar">
+    <div class="total-bar" id="totalBar">
         <span class="total-label" id="totalLabel">Total</span>
         <span class="total-amount" id="runningTotal">&#8369;0.00</span>
     </div>
@@ -672,6 +676,20 @@
             <p id="modalBody"></p>
             <div class="nav-row">
                 <button type="button" class="btn btn-primary" id="modalOk">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-backdrop" id="statusModal">
+        <div class="modal-box">
+            <h3>Check my status</h3>
+            <p style="margin-bottom:10px;">Enter the email you registered with and your PYC number from the confirmation email.</p>
+            <input type="email" id="statusEmail" placeholder="Email" autocomplete="email" style="width:100%;margin-bottom:10px;">
+            <input type="text" id="statusPyc" placeholder="PYC number, e.g. 487" inputmode="numeric" style="width:100%;">
+            <p id="statusResult" style="margin-top:12px;"></p>
+            <div class="nav-row">
+                <button type="button" class="btn" id="statusClose">Close</button>
+                <button type="button" class="btn btn-primary" id="statusCheck">Check</button>
             </div>
         </div>
     </div>
@@ -738,34 +756,19 @@
         // NOTHING is saved until the final submit. Every answer is held in the
         // browser (formData) and sent in ONE request, together with the
         // browser-compressed screenshot, to submit-registration-with-payment.js.
-        // The only other fetch is a read-only server-time call (early-bird gate).
+        // Prices, dates and payment accounts come from the server (registration-config.js),
+        // and only while registration is open or a staff tester is logged in.
         // ============================================================
 
-        // Prices are all-inclusive per person (same as live 2026 register.html / payment.html).
-        // Early bird ends at EARLY_BIRD_DEADLINE (11:59 PM Philippine Time, UTC+8).
-        // Keep in sync with submit-registration-with-payment.js.
-        var EARLY_BIRD_DEADLINE = new Date('2027-04-15T23:59:59+08:00').getTime();
-        var PRICE_TIERS = {
-            early:   { vegan: 2100, vegetarian: 1750, none: 750 },
-            regular: { vegan: 2200, vegetarian: 1850, none: 850 }
-        };
+        var EARLY_BIRD_DEADLINE = 0;
+        var PRICE_TIERS = { early: {}, regular: {} };
         var MEAL_LABELS = { vegan: 'Full Meal — Vegan', vegetarian: 'Full Meal — Vegetarian', none: 'Without Meal' };
         var MINOR_AGES = ['0-8', '9-13', '14-17'];
 
-        // Payment accounts (same as live payment.html; 'E' disabled there too).
-        // If you change these, also update PAYMENT_ACCOUNT_LABELS in admin-dashboard.html.
-        var GCASH_ACCOUNTS = {
-            A: { name: 'Febie Gemere Gacusan', number: '0975-243-5839', qr: '/qr-gcash-a.jpeg' },
-            B: { name: 'Alpha Beth Fofue', number: '0943-473-6234', qr: '/qr-gcash-b.jpeg' },
-            C: { name: 'Ydjean Joy Dela Cruz', number: '0935-114-9442', qr: '/qr-gcash-c.jpeg' },
-            D: { name: 'Dorothy Claire Manata', number: '0919-526-9551', qr: '/qr-gcash-d.jpeg' }
-        };
-        var BANK_ACCOUNTS = {
-            bank_bdo: { bank: 'BDO', name: 'Alpha Beth Fofue', number: '0068 9031 4963', qr: '/qr-bank-bdo.jpeg' },
-            bank_bpi: { bank: 'BPI', name: 'Febie Gemere Gacusan', number: '8989382005', qr: '/qr-bank-bpi.jpeg' }
-        };
+        var GCASH_ACCOUNTS = {}, BANK_ACCOUNTS = {};
+        var testerToken = null; // set only when the server confirms a staff tester
 
-        var serverNow = null; // authoritative time from server-time.js; falls back to device clock
+        var serverNow = null; // the server's clock; falls back to device clock
         function isEarlyBird() { return (serverNow !== null ? serverNow : Date.now()) <= EARLY_BIRD_DEADLINE; }
         function activePrices() { return isEarlyBird() ? PRICE_TIERS.early : PRICE_TIERS.regular; }
         function money(n) { return '₱' + n.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
@@ -798,7 +801,27 @@
             document.getElementById('modal').classList.remove('show');
         });
         document.getElementById('statusLink').addEventListener('click', function() {
-            showModal('Check my status', 'Online status lookup is coming soon. For now, please contact us through our Facebook page.');
+            document.getElementById('statusResult').textContent = '';
+            document.getElementById('statusModal').classList.add('show');
+        });
+        document.getElementById('statusClose').addEventListener('click', function() {
+            document.getElementById('statusModal').classList.remove('show');
+        });
+        document.getElementById('statusCheck').addEventListener('click', function() {
+            var out = document.getElementById('statusResult');
+            var btn = this;
+            out.textContent = 'Checking…';
+            btn.disabled = true;
+            fetch('/.netlify/functions/check-status', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: document.getElementById('statusEmail').value, pycNumber: document.getElementById('statusPyc').value })
+            }).then(function(r) { return r.json(); }).then(function(d) {
+                if (d.found) out.textContent = 'Hi ' + d.firstName + ' (' + d.confirmationNumber + '): ' + d.status + '. ' + d.message;
+                else out.textContent = d.message || d.error || 'Something went wrong. Please try again.';
+            }).catch(function() {
+                out.textContent = 'Could not reach the server. Please try again.';
+            }).then(function() { btn.disabled = false; });
         });
 
         // ---- Option cards: highlight the checked one (JS instead of :has() for older iPads) ----
@@ -1068,7 +1091,7 @@
             }
             return code;
         }
-        (function renderPaymentAccounts() {
+        function renderPaymentAccounts() {
             var g = GCASH_ACCOUNTS[assignedGcashCode()];
             document.getElementById('gcashName').textContent = g.name;
             document.getElementById('gcashNumber').textContent = g.number;
@@ -1085,7 +1108,7 @@
                 label.querySelector('.opt-desc').textContent = b.name;
                 box.appendChild(label);
             });
-        })();
+        }
 
         document.querySelectorAll('input[name="payMethod"]').forEach(function(r) {
             r.addEventListener('change', function() {
@@ -1241,12 +1264,13 @@
                     reference: ref,
                     pricingType: formData.pricingType
                 },
-                imageBase64: proofData.dataUrl
+                imageBase64: proofData.dataUrl,
+                website: (document.getElementById('website') || {}).value || ''
             };
 
             fetch('/.netlify/functions/submit-registration-with-payment', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: testerToken ? { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + testerToken } : { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload)
             }).then(function(res) {
                 return res.text().then(function(text) {
@@ -1312,12 +1336,47 @@
             setStep(2);
         }
 
-        // ---- Init: draw prices, then sync with server time (read-only; early-bird gate) ----
-        recalcTotal();
-        fetch('/.netlify/functions/server-time', { cache: 'no-store' })
-            .then(function(r) { return r.text(); })
-            .then(function(t) { var j = JSON.parse(t); if (j && j.now) { serverNow = j.now; recalcTotal(); } })
-            .catch(function() { /* keep device clock */ });
+        // ---- Start: ask the server for prices and accounts, then draw them ----
+        function showTestingBar() {
+            var bar = document.createElement('div');
+            bar.id = 'testingBar';
+            bar.style.cssText = 'position:sticky;top:0;z-index:9999;background:#ffd60a;color:#1d1d1f;padding:10px 16px;text-align:center;font:600 15px/1.4 Inter,-apple-system,"Segoe UI",Arial,sans-serif;';
+            bar.textContent = 'Testing mode. Everything you submit is saved as a test. Do not send real money. ';
+            var out = document.createElement('a');
+            out.href = '#'; out.textContent = 'Leave testing mode'; out.style.cssText = 'color:#1d1d1f;text-decoration:underline;';
+            out.addEventListener('click', function(e) {
+                e.preventDefault();
+                try { sessionStorage.removeItem('pycTester'); } catch (x) {}
+                location.reload();
+            });
+            bar.appendChild(out);
+            document.body.insertBefore(bar, document.body.firstChild);
+        }
+        function startForm() {
+            var saved = null;
+            try { saved = sessionStorage.getItem('pycTester'); } catch (e) {}
+            if (!PYC_REGISTRATION.open && !saved) return; // held: the notice stays, nothing is asked for
+            fetch('/.netlify/functions/registration-config', { cache: 'no-store', headers: saved ? { 'Authorization': 'Bearer ' + saved } : {} })
+                .then(function(r) { return r.json().then(function(c) { if (r.status === 403) c.held = true; else if (!r.ok) throw new Error('config'); return c; }); })
+                .then(function(c) {
+                    if (c.held) { // the login ran out, or registration is closed
+                        try { sessionStorage.removeItem('pycTester'); } catch (e) {}
+                        if (PYC_REGISTRATION.open) showTopError('Registration is closed. Please contact the PYC team.');
+                        return;
+                    }
+                    EARLY_BIRD_DEADLINE = c.earlyBirdDeadline;
+                    PRICE_TIERS = { early: c.prices.early_bird, regular: c.prices.regular };
+                    GCASH_ACCOUNTS = c.gcash; BANK_ACCOUNTS = c.bank;
+                    serverNow = c.now;
+                    if (c.testing) { testerToken = saved; showTestingBar(); }
+                    renderPaymentAccounts();
+                    recalcTotal();
+                    document.getElementById('totalBar').classList.add('show');
+                    if (window.PYC_HOLD) window.PYC_HOLD.release();
+                })
+                .catch(function() { showTopError('We could not load the prices. Please check your connection and refresh the page.'); });
+        }
+        startForm();
     </script>
 </body>
 </html>

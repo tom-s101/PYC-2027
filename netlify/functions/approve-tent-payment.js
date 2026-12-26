@@ -1,3 +1,4 @@
+const { requireAdmin } = require('./admin-auth-helper');
 const { createClient } = require('@supabase/supabase-js');
 const SibApiV3Sdk = require('sib-api-v3-sdk');
 
@@ -12,7 +13,7 @@ function buildEmailHtml(innerContent, subtitle) {
     '.info-value{color:#555;}' +
     '.total-bar{background:#d4a556;color:white;padding:15px 20px;margin:20px 0;border-radius:8px;display:flex;justify-content:space-between;font-size:18px;font-weight:bold;}' +
     '</style></head><body><div class="container">' +
-    '<img src="https://philippineyouthforchrist.org/img/worship.jpg" alt="PYC 2027" style="width:100%;display:block;border-radius:10px 10px 0 0;">' +
+    '<img src="' + (process.env.URL || 'https://philippineyouthforchrist.org') + '/img/worship.jpg" alt="PYC 2027" style="width:100%;display:block;border-radius:10px 10px 0 0;">' +
     '<div style="background:linear-gradient(135deg,#1a2332 0%,#2a3f5f 100%);color:#d4a556;padding:20px;text-align:center;">' +
       '<h1 style="margin:0;font-size:28px;letter-spacing:2px;">PYC 2027</h1>' +
       '<p style="color:#f5f5f5;margin:5px 0 0;">' + (subtitle || 'Tenting Reservation') + '</p>' +
@@ -20,7 +21,7 @@ function buildEmailHtml(innerContent, subtitle) {
     '<div style="padding:40px 30px;">' + innerContent + '</div>' +
     '<div style="background:#f8f9fa;padding:20px;text-align:center;color:#666;font-size:14px;">' +
       '<p><strong>Philippine Youth for Christ</strong></p>' +
-      '<p style="color:#999;">June 2-6 | SMX Convention Center Davao, Mindanao</p>' +
+      '<p style="color:#999;">June 2-6 | Davao, Mindanao | Venue to be announced</p>' +
     '</div></div></body></html>';
 }
 
@@ -43,8 +44,13 @@ async function sendEmail(toEmail, toName, subject, innerHtml, subtitle) {
 }
 
 exports.handler = async (event) => {
+  // Staff login required; the list says which logins may use this (admin only when there is no list).
+  if (event.httpMethod !== 'OPTIONS') {
+    const denied = await requireAdmin(event, ['admin', 'accommodation']);
+    if (denied) return denied;
+  }
   const headers = {
-    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Origin': 'https://philippineyouthforchrist.org',
     'Access-Control-Allow-Headers': 'Content-Type',
     'Content-Type': 'application/json'
   };
@@ -125,7 +131,10 @@ exports.handler = async (event) => {
       body: JSON.stringify({ success: true, message: approve ? 'Approved' : 'Rejected', status: newStatus })
     };
   } catch (err) {
-    console.error('Approve tent payment error:', err);
+    console.error('Approve tent payment error:', err && err.message);
     return { statusCode: 500, headers, body: JSON.stringify({ error: 'Server error' }) };
   }
 };
+
+// Turn payment-screenshot addresses into short-lived signed links (private bucket).
+exports.handler = require('./proof-url-helper').withSignedProofUrls(exports.handler);

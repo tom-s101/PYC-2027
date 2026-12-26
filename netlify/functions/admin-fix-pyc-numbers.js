@@ -1,3 +1,5 @@
+const { REAL_NUMBERS_BELOW } = require('./test-mode');
+const { requireAdmin } = require('./admin-auth-helper');
 // admin-fix-pyc-numbers.js
 //
 // ONE-TIME RECOVERY TOOL for registrations missing a confirmation_number due to
@@ -32,6 +34,7 @@ async function allocateNextPycNumber(supabase) {
     .from('registrations')
     .select('confirmation_number')
     .not('confirmation_number', 'is', null)
+    .lt('confirmation_number', REAL_NUMBERS_BELOW) // test sign-ups have their own numbers
     .order('confirmation_number', { ascending: false })
     .limit(5);
   if (error) throw new Error('Failed to read existing PYC numbers: ' + error.message);
@@ -67,8 +70,13 @@ async function assignPycToRegistration(supabase, registrationId) {
 }
 
 exports.handler = async (event) => {
+  // Staff login required; the list says which logins may use this (admin only when there is no list).
+  if (event.httpMethod !== 'OPTIONS') {
+    const denied = await requireAdmin(event);
+    if (denied) return denied;
+  }
   const headers = {
-    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Origin': 'https://philippineyouthforchrist.org',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     'Content-Type': 'application/json'
@@ -245,7 +253,10 @@ exports.handler = async (event) => {
     return { statusCode: 200, headers, body: JSON.stringify(report, null, 2) };
 
   } catch (e) {
-    console.error('[admin-fix-pyc-numbers] error:', e);
+    console.error('[admin-fix-pyc-numbers] error:', e && e.message);
     return { statusCode: 500, headers, body: JSON.stringify({ error: e.message }) };
   }
 };
+
+// Turn payment-screenshot addresses into short-lived signed links (private bucket).
+exports.handler = require('./proof-url-helper').withSignedProofUrls(exports.handler);

@@ -1,115 +1,34 @@
 const { createClient } = require('@supabase/supabase-js');
+const { isRateLimited } = require('./abuse-guard');
+const { withLodgingOpen, findOwn, findCompanion, fullName } = require('./lodging-guard');
 
-exports.handler = async (event) => {
-  const headers = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'Content-Type',
-    'Content-Type': 'application/json'
-  };
+// A registered person (own email + PYC number) looks up a tent companion by full name + PYC number.
+const headers = { 'Access-Control-Allow-Origin': 'https://philippineyouthforchrist.org', 'Access-Control-Allow-Headers': 'Content-Type', 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
+const reply = (statusCode, body) => ({ statusCode, headers, body: JSON.stringify(body) });
+const WITH_PROOF = ['Pending Review', 'Resubmitted', 'Paid'];
 
+exports.handler = withLodgingOpen(async (event) => {
   if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers, body: '' };
-  if (event.httpMethod !== 'POST') return { statusCode: 405, headers, body: JSON.stringify({ error: 'Method not allowed' }) };
-
+  if (event.httpMethod !== 'POST') return reply(405, { error: 'Method not allowed' });
+  if (isRateLimited(event, 'tent-lookup', 15, 10 * 60 * 1000)) return reply(429, { error: 'Too many tries. Please wait a few minutes.' });
   try {
-    let parsed;
-    try { parsed = JSON.parse(event.body); } catch (e) {
-      return { statusCode: 400, headers, body: JSON.stringify({ error: 'Invalid request' }) };
-    }
-
-    const pycNumber = (parsed.pycNumber || '').trim().toUpperCase();
-    const companionName = (parsed.companionName || '').trim();
-
-    if (!pycNumber) {
-      return { statusCode: 400, headers, body: JSON.stringify({ error: 'PYC number required' }) };
-    }
-    if (!companionName) {
-      return { statusCode: 400, headers, body: JSON.stringify({ error: 'Companion name required' }) };
-    }
-
+    const b = JSON.parse(event.body || '{}');
     const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_KEY);
+    const me = await findOwn(supabase, b.email, b.ownPyc);
+    if (!me) return reply(403, { found: false, message: 'Please look up your own registration first.' });
+    const other = await findCompanion(supabase, b.companionName, b.pycNumber);
+    if (!other) return reply(200, { found: false, message: 'No match found. Enter their full name as registered and their PYC number.' });
 
-    // Look up the registration by confirmation number
-    const { data: reg, error: regErr } = await supabase
-      .from('registrations')
-      .select('id, first_name, last_name, confirmation_number, payment_status')
-      .eq('confirmation_number', pycNumber)
-      .single();
-
-    if (regErr || !reg) {
-      return { statusCode: 200, headers, body: JSON.stringify({ found: false, message: 'No match found. Check the name and PYC number.' }) };
-    }
-
-    // Verify name matches (case-insensitive, compare full name)
-    const dbFullName = `${reg.first_name} ${reg.last_name}`.toLowerCase().trim();
-    const inputName = companionName.toLowerCase().trim();
-
-    // Allow partial match: input must match either first name, last name, or full name
-    const dbFirst = reg.first_name.toLowerCase().trim();
-    const dbLast = reg.last_name.toLowerCase().trim();
-    const nameMatch = (inputName === dbFullName) ||
-                      (inputName === dbFirst + ' ' + dbLast) ||
-                      (inputName === dbLast + ', ' + dbFirst) ||
-                      (inputName === dbFirst && dbFirst.length >= 2) ||
-                      (inputName === dbLast && dbLast.length >= 2) ||
-                      (dbFullName.includes(inputName) && inputName.length >= 3);
-
-    if (!nameMatch) {
-      // Don't reveal the actual name — just say no match
-      return { statusCode: 200, headers, body: JSON.stringify({ found: false, message: 'No match found. Check the name and PYC number.' }) };
-    }
-
-    // Check if this person already has a tent reservation WITH PROOF UPLOADED.
-    // Only Pending Review / Resubmitted / Paid block — bare 'Pending' (abandoned) does not.
-    const { data: existingTents } = await supabase
-      .from('tent_reservations')
-      .select('registrant_name, members, payment_status')
-      .eq('status', 'Active')
-      .in('payment_status', ['Pending Review', 'Resubmitted', 'Paid']);
-
-    let alreadyReserved = false;
-    let reservedBy = '';
-    if (existingTents) {
-      for (const tent of existingTents) {
-        const members = Array.isArray(tent.members) ? tent.members : [];
-        for (const m of members) {
-          if (m.pycNumber && m.pycNumber.toUpperCase() === pycNumber) {
-            alreadyReserved = true;
-            reservedBy = tent.registrant_name;
-            break;
-          }
-        }
-        if (alreadyReserved) break;
-      }
-    }
-
-    // Also check accommodation reservations
-    const { data: existingAccomm } = await supabase
-      .from('accommodation_reservations')
-      .select('registrant_name')
-      .eq('registration_id', reg.id)
-      .in('status', ['Pending', 'Paid']);
-
-    let hasAccomm = false;
-    if (existingAccomm && existingAccomm.length > 0) {
-      hasAccomm = true;
-    }
-
-    return {
-      statusCode: 200,
-      headers,
-      body: JSON.stringify({
-        found: true,
-        name: `${reg.first_name} ${reg.last_name}`,
-        pycNumber: reg.confirmation_number,
-        registrationId: reg.id,
-        paymentStatus: reg.payment_status,
-        alreadyReserved,
-        reservedBy,
-        hasAccommodation: hasAccomm
-      })
-    };
+    const { data: tents, error: e1 } = await supabase.from('tent_reservations').select('members').eq('status', 'Active').in('payment_status', WITH_PROOF);
+    const { data: rooms, error: e2 } = await supabase.from('accommodation_reservations').select('id').eq('registration_id', other.id).in('payment_status', WITH_PROOF).limit(1);
+    if (e1 || e2) throw new Error((e1 || e2).message);
+    return reply(200, {
+      found: true, name: fullName(other), pycNumber: other.confirmation_number,
+      alreadyReserved: (tents || []).some(t => (Array.isArray(t.members) ? t.members : []).some(m => m.pycNumber === other.confirmation_number)),
+      hasAccommodation: !!(rooms && rooms.length)
+    });
   } catch (err) {
     console.error('Tent lookup error:', err.message);
-    return { statusCode: 500, headers, body: JSON.stringify({ error: 'Server error' }) };
+    return reply(500, { error: 'Server error' });
   }
-};
+});
