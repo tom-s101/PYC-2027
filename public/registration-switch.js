@@ -51,11 +51,12 @@ if (typeof module !== 'undefined' && module.exports) {
                 '<img src="/img/pyc-logo.png" alt="PYC logo">' +
                 '<h1>' + (lodging ? 'Lodging details coming soon' : 'Registration opens soon') + '</h1>' +
                 '<p>' + (lodging
-                    ? 'The location and lodging prices for PYC 2027 are still to be announced.'
-                    : 'PYC 2027 is June 2&ndash;6, 2027. The location and prices are still to be announced, and you can register here once they are set.') + '</p>' +
-                '<p>Follow our Facebook page for updates.</p>' +
+                    ? 'PYC 2027 will be held in Davao, Mindanao. We will share lodging options and prices once the exact venue is announced.'
+                    : 'Join us June 2&ndash;6, 2027 in Davao, Mindanao. The exact venue and prices will be announced soon.') + '</p>' +
+                '<p>Follow us on Facebook and Instagram for updates.</p>' +
                 '<div class="hold-links"><a href="/">Back to the home page</a>' +
-                '<a class="quiet" href="https://www.facebook.com/philippineyouthforchrist" target="_blank" rel="noopener">PYC on Facebook</a></div>';
+                '<a class="quiet" href="https://www.facebook.com/share/1D9PJw6wkq/?mibextid=wwXIfr" target="_blank" rel="noopener">Facebook</a>' +
+                '<a class="quiet" href="https://www.instagram.com/philippineyouthforchrist?igsh=c2Q0MjAwbWh1cXZ2" target="_blank" rel="noopener">Instagram</a></div>';
             document.body.appendChild(box);
         }
         if (document.body) show(); else document.addEventListener('DOMContentLoaded', show);

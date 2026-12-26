@@ -21,7 +21,7 @@ function buildEmailHtml(innerContent, subtitle) {
     '<div style="padding:40px 30px;">' + innerContent + '</div>' +
     '<div style="background:#f8f9fa;padding:20px;text-align:center;color:#666;font-size:14px;">' +
       '<p><strong>Philippine Youth for Christ</strong></p>' +
-      '<p style="color:#999;">June 2-6 | Location TBA</p>' +
+      '<p style="color:#999;">June 2-6 | Davao, Mindanao | Venue to be announced</p>' +
     '</div></div></body></html>';
 }
 

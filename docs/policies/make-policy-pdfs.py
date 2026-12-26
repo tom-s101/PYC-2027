@@ -68,7 +68,7 @@ norm=lambda s:re.sub(r'[\s\u2022]+','',s)
 def make(src,mid,out):
     title,frag=modal(src,mid); title=html.unescape(title); frag=frag.replace('&#8595; Scroll down to continue &#8595;','')
     p=P(); p.feed(frag); p.flush()
-    st=[Paragraph(html.escape(title,quote=False),PS('t',fontName='B',fontSize=25,leading=30,textColor=INK,spaceAfter=4)),Paragraph('PYC 2027 \u00b7 June 2\u20136, 2027 \u00b7 Location TBA',PS('d',fontName='R',fontSize=10,leading=14,textColor=DIM,spaceAfter=14))]
+    st=[Paragraph(html.escape(title,quote=False),PS('t',fontName='B',fontSize=25,leading=30,textColor=INK,spaceAfter=4)),Paragraph('June 2\u20136, 2027 \u00b7 Davao, Mindanao \u00b7 Venue to be announced',PS('d',fontName='R',fontSize=10,leading=14,textColor=DIM,spaceAfter=14))]
     for k,t,b in p.out:
         if k=='note':
             tb=Table([[Paragraph(t,note)]],colWidths=[W-72]); tb.setStyle(TableStyle([('BACKGROUND',(0,0),(-1,-1),C('#f5f5f7')),('LINEBEFORE',(0,0),(0,-1),3,C('#d4a556')),('LEFTPADDING',(0,0),(-1,-1),12),('RIGHTPADDING',(0,0),(-1,-1),10),('TOPPADDING',(0,0),(-1,-1),9),('BOTTOMPADDING',(0,0),(-1,-1),10)])); st+=[Spacer(1,3),tb,Spacer(1,9)]
@@ -77,7 +77,7 @@ def make(src,mid,out):
         first=d.page==1
         if first:
             c.setFillColor(C('#000000')); c.rect(0,H-84,W,84,stroke=0,fill=1); c.drawImage(R+'img/pyc-logo.png',36,H-66,width=104,height=48,mask='auto')
-            c.setFillColor(C('#d4a556')); c.setFont('S',11); c.drawRightString(W-36,H-46,'PYC 2027 \u00b7 Abide')
+            c.setFillColor(C('#d4a556')); c.setFont('S',11); c.drawRightString(W-36,H-46,'PYC 2027')
         c.setFillColor(DIM); c.setFont('R',8.5); c.drawString(36,24,'Philippine Youth for Christ'); c.drawRightString(W-36,24,'Page %d'%d.page)
     from reportlab.platypus import NextPageTemplate
     doc=BaseDocTemplate(R+out,pagesize=(W,H),title='PYC 2027 '+title,author='Philippine Youth for Christ',subject=title)

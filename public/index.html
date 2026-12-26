@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>PYC 2027: Abide — Philippine Youth for Christ</title>
-    <meta name="description" content="PYC 2027: Abide. June 2–6, 2027. Location TBA. &ldquo;Abide in me, and I in you.&rdquo; — John 15:4">
+    <title>PYC 2027 — Philippine Youth for Christ</title>
+    <meta name="description" content="PYC 2027 is June 2–6, 2027 in Davao, Mindanao. Join young people from across the Philippines and the world for five days of worship and the Word. Theme and exact venue to be announced.">
     <meta name="theme-color" content="#000000">
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-    <meta property="og:title" content="PYC 2027: Abide">
-    <meta property="og:description" content="June 2–6, 2027 · Location TBA. &ldquo;Abide in me, and I in you.&rdquo; — John 15:4">
+    <meta property="og:title" content="PYC 2027 — Philippine Youth for Christ">
+    <meta property="og:description" content="June 2–6, 2027 · Davao, Mindanao. Five days of worship and the Word. Theme and exact venue to be announced.">
     <meta property="og:image" content="https://philippineyouthforchrist.org/img/worship.jpg">
     <meta property="og:type" content="website">
     <meta name="twitter:card" content="summary_large_image">
@@ -236,6 +236,7 @@
         .cd-label + .countdown { margin-top: 12px; }
 
         /* ---------- Theme description ---------- */
+        .theme-desc a, .fact .s a { text-decoration: underline; text-underline-offset: 2px; }
         .theme-desc { max-width: 52ch; margin: 30px auto 0; color: var(--text-dim); font-size: 1.1rem; line-height: 1.6; }
 
         /* ---------- Video ---------- */
@@ -327,13 +328,13 @@
 <script>
     var PYC = {
         year: '2027',
-        theme: 'Abide',
-        verse: 'Abide in me, and I in you. As the branch cannot bear fruit of itself, except it abide in the vine; no more can ye, except ye abide in me.',
-        verseRef: 'John 15:4',     // KJV
-        heroLine: 'Abide in me, and I in you.',   // short line shown under the hero title
+        theme: '',        // the official theme. Empty shows "To be announced."
+        themeText: '',    // a sentence or two about the theme
+        verse: '',        // theme verse, without quote marks
+        verseRef: '',     // e.g. 'John 15:4'
         dates: 'June 2–6, 2027',
-        venue: 'TBA',
-        venueSub: 'We’ll announce the location here.',
+        city: 'Davao, Mindanao',
+        venue: '',        // the exact venue. Empty shows the city and "will be announced soon".
         startsAt: '2027-06-02T18:00:00+08:00',   // 6:00 PM Philippine Time — drives the countdown
         registerUrl: '/register-v2',
         // The two lines below show only when registration-switch.js says open.
@@ -369,8 +370,8 @@
             <div class="shutter-copy">
                 <div class="copy-main">
                     <img class="shutter-logo" src="/img/pyc-logo.png" alt="Philippine Youth for Christ logo">
-                    <p class="shutter-kicker" id="shutterKicker">PYC 2027 · June 2–6 · Location TBA</p>
-                    <h1 class="shutter-title" id="shutterTitle"><span class="line"><span class="line-in">Abide in me,</span></span><span class="line"><span class="line-in">and I in you.</span></span></h1>
+                    <p class="shutter-kicker" id="shutterKicker">June 2–6, 2027 · Davao, Mindanao</p>
+                    <h1 class="shutter-title" id="shutterTitle"><span class="line"><span class="line-in">PYC 2027</span></span><span class="line"><span class="line-in">is coming.</span></span></h1>
                     <div class="cta-row">
                         <a class="pill" href="/register-v2" data-register>Register now</a>
                         <a class="pill ghost" href="#experience">See what to expect</a>
@@ -437,8 +438,8 @@
                 </div>
                 <div class="fact">
                     <div class="k">Where</div>
-                    <div class="v" data-cfg="venue">To be announced</div>
-                    <div class="s" data-cfg="venueSub">Philippines</div>
+                    <div class="v" data-cfg="venue">Davao, Mindanao</div>
+                    <div class="s" data-cfg="venueSub">The exact venue will be announced soon. Follow us on <a href="https://www.facebook.com/share/1D9PJw6wkq/?mibextid=wwXIfr" target="_blank" rel="noopener">Facebook</a> and <a href="https://www.instagram.com/philippineyouthforchrist?igsh=c2Q0MjAwbWh1cXZ2" target="_blank" rel="noopener">Instagram</a> for updates.</div>
                 </div>
                 <div class="fact">
                     <div class="k">Registration</div>
@@ -457,9 +458,9 @@
     <section class="theme" id="theme">
         <div class="wrap">
             <p class="eyebrow rv">The 2027 theme</p>
-            <h2 class="rv d1" data-cfg="theme">Announced soon.</h2>
+            <h2 class="rv d1" data-cfg="theme">To be announced.</h2>
             <blockquote class="rv d2" data-verse hidden></blockquote>
-            <p class="theme-desc rv">Join us as we learn what it means to abide in Christ &mdash; to stay connected to the Vine, draw our life from Him, and bear fruit that lasts. This year&rsquo;s theme calls us away from striving on our own and into a daily, living relationship with Jesus, where everything we do flows from Him.</p>
+            <p class="theme-desc rv" data-cfg="themeText">The official theme for PYC 2027 will be announced soon. Follow us on <a href="https://www.facebook.com/share/1D9PJw6wkq/?mibextid=wwXIfr" target="_blank" rel="noopener">Facebook</a> and <a href="https://www.instagram.com/philippineyouthforchrist?igsh=c2Q0MjAwbWh1cXZ2" target="_blank" rel="noopener">Instagram</a> for updates.</p>
         </div>
     </section>
 
@@ -545,7 +546,7 @@
     <section class="final">
         <img src="/img/landing/arrivals.jpg" alt="" loading="lazy" data-zoom style="object-position:28% 40%">
         <div class="wrap">
-            <h2 class="rv">See you at PYC 2027!</h2>
+            <h2 class="rv">See you in Davao!</h2>
             <p class="rv d1">PYC <span data-cfg="year">2027</span> is coming. Join us in seeking to know more about our Saviour.</p>
             <div class="cta-row rv d2">
                 <a class="pill" href="/register-v2" data-register>Register now</a>
@@ -601,13 +602,9 @@
     } else {
         document.querySelectorAll('.pill[data-register]:not(.sm)').forEach(function (a) { a.textContent = 'Registration opens soon'; });
     }
-    if (PYC.theme) { set('theme', PYC.theme + '.'); set('heroTitle', PYC.theme + '.'); }
-    if (PYC.heroLine) set('heroSub', '\u201C' + PYC.heroLine + '\u201D' + (PYC.verseRef ? ' \u2014\u00A0' + PYC.verseRef.replace(/ /g, '\u00A0') : ''));
+    if (PYC.theme) { set('theme', PYC.theme + '.'); set('themeText', PYC.themeText); }
     if (PYC.dates) set('dates', PYC.dates);
-    if (PYC.venue) set('venue', PYC.venue);
-    if (PYC.venueSub) set('venueSub', PYC.venueSub);
-    var meta = [PYC.dates, PYC.venue === 'TBA' ? 'Location TBA' : PYC.venue].filter(Boolean).join(' · ');
-    if (meta) set('heroMeta', meta);
+    if (PYC.venue) { set('venue', PYC.venue); set('venueSub', PYC.city); }
     if (PYC.verse) {
         var q = document.querySelector('[data-verse]');
         var vs = document.createElement('span');
@@ -674,9 +671,9 @@
     var SHUTTER = {
         coverSrc: '/img/meals-team.jpg',
         revealSrc: '/img/prayer.jpg',
-        kicker: 'PYC 2027 · June 2–6 · Location TBA',
-        coverTitle: ['Abide in me,', 'and I in you.'],
-        revealTitle: ['Hundreds of voices.', 'One Vine.'],
+        kicker: 'June 2–6, 2027 · Davao, Mindanao',
+        coverTitle: ['PYC 2027', 'is coming.'],
+        revealTitle: ['Save the date.', 'Join us in Davao.'],
         caption: 'Five days of worship, the Word, and a generation that shows up for each other.',
         slats: 8
     };

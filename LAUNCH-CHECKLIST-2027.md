@@ -22,7 +22,8 @@ The home page, About, volunteer sign-up, resubmit and staff pages stay open.
 - [ ] Set the prices in `register-v2.html`, `submit-registration-with-payment.js`, `email-helper.js` and `priceFrom` in `index.html` (all still hold the old numbers).
 - [ ] Set the 2027 payment accounts, then change `open` to `true`.
 - [ ] Lodging pages have their own `lodgingOpen` switch and still hold 2026 rooms and prices.
-- [ ] Location: search `public/` and `netlify/functions/` for "Location TBA", and set `venue` in `index.html`.
+- [ ] Exact venue: set `venue` in `index.html`, then search `public/`, `netlify/functions/` and `docs/policies/` for "enue to be announced" and "exact venue".
+- [ ] Theme: set `theme`, `themeText`, `verse` and `verseRef` in `index.html`. The earlier "Abide" wording is in the git history (commit 07fb770).
 
 ## 3. Deploy preview test (register-v2 end to end)
 The Netlify project `pyc2027` (pyc2027.netlify.app) builds from GitHub but, on Dec 26, 2026, had no
@@ -54,7 +55,7 @@ Open the branch's deploy preview on Netlify, then on a phone:
 ## Still waiting on decisions
 - Meal slots for June 2–6 (placeholder list in `netlify/functions/meal-redeem.js`).
 - Registration close date for 2027 (`REGISTRATION_CLOSE_AT` in `submit-registration-with-payment.js`, now none).
-- Location and prices for 2027 (shown as TBA).
+- Exact venue in Davao, theme and banner (shown as to be announced), and prices (shown as TBA).
 - Accommodation / tents (2026 halls don't apply). If the room assignment tool is used, it can send roommate names to an outside AI service: add that to the Data Privacy notice first.
 - Payment receivers for 2027 (GCash A–D, BDO, BPI).
 - Data Privacy (`docs/policies/data-privacy.html`): written from what the site collects, not legally reviewed. Still to add: a data protection officer or privacy contact, and how long records are kept.

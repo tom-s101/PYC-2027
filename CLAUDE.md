@@ -13,7 +13,8 @@ A full-stack conference registration, payment, accommodation, and check-in syste
 
 - **Event:** PYC 2027 — "Abide" (John 15:4, KJV on the site)
 - **Dates:** June 2–6, 2027 · opening night 6:00 PM Philippine Time
-- **Venue:** TBA (Dec 26, 2026: shown as "Location TBA" everywhere; dates stay)
+- **Venue:** Davao, Mindanao; exact venue to be announced (Dec 26, 2026)
+- **Theme:** no official theme or banner yet (Dec 26, 2026): shown as to be announced. "Abide" / John 15:4 below is the earlier placeholder
 - (Previous: PYC 2026 — "Above and Beyond", June 3–7, 2026, Mountain View College)
 - **Audience:** SDA youth and young adults
 - **Public site:** https://philippineyouthforchrist.org

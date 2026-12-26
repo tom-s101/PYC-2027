@@ -570,7 +570,7 @@
             
             <!-- PYC Banner for visual appeal -->
             <div style="margin-bottom: 12px; border-radius: 14px; overflow: hidden; border: 2px solid rgba(201, 184, 151, 0.25); box-shadow: 0 8px 30px rgba(0,0,0,0.35);">
-                <img src="/img/worship.jpg" alt="PYC 2027 - Abide" style="width: 100%; display: block; height: auto;">
+                <img src="/img/worship.jpg" alt="PYC 2027" style="width: 100%; display: block; height: auto;">
             </div>
             <a href="/img/worship.jpg" download="PYC_2027.jpg" style="display:inline-flex;align-items:center;gap:8px;padding:10px 20px;background:rgba(201, 184, 151,0.15);border:1px solid rgba(201, 184, 151,0.3);border-radius:8px;color:#c9b897;font-family:'Montserrat',sans-serif;font-size:0.85rem;font-weight:600;text-decoration:none;margin-bottom:22px;transition:background 0.2s;" onmouseover="this.style.background='rgba(201, 184, 151,0.25)'" onmouseout="this.style.background='rgba(201, 184, 151,0.15)'">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -601,9 +601,8 @@
 
             <div class="share-preview">
                 <div class="share-preview-label">Preview of your post</div>
-                <div id="sharePreviewText">I just registered for PYC 2027 — Abide!<br>
-                June 2-6 · Location TBA<br>
-                John 15:4<br><br>
+                <div id="sharePreviewText">I just registered for PYC 2027!<br>
+                June 2-6, 2027 · Davao, Mindanao<br><br>
                 Register now 👉 philippineyouthforchrist.org<br>
                 @Philippine Youth for Christ</div>
             </div>
@@ -629,7 +628,7 @@
                     <div class="countdown-label">Seconds</div>
                 </div>
             </div>
-            <p class="event-date">June 2-6 | Location TBA</p>
+            <p class="event-date">June 2-6 | Davao, Mindanao | Venue to be announced</p>
         </div>
 
         <div class="social-section">
@@ -675,7 +674,7 @@
             // Update share preview
             const previewEl = document.getElementById('sharePreviewText');
             if (previewEl) {
-                previewEl.innerHTML = 'I am #' + displayNum + ' to register for PYC 2027 — Abide!<br>June 2-6 · Location TBA<br>John 15:4<br><br>Register now 👉 philippineyouthforchrist.org<br>@Philippine Youth for Christ';
+                previewEl.innerHTML = 'I am #' + displayNum + ' to register for PYC 2027!<br>June 2-6, 2027 · Davao, Mindanao<br><br>Register now 👉 philippineyouthforchrist.org<br>@Philippine Youth for Christ';
             }
         }
         const normalizedName = registrantName.toLowerCase().trim();
@@ -807,10 +806,10 @@
         setInterval(updateCountdown, 1000);
 
         // ===== Share to Social Media Functions =====
-        const regNumText = displayNum ? `I am #${displayNum} to register for PYC 2027 — Abide!` : `I just registered for PYC 2027 — Abide!`;
-        const shareText = `${regNumText}\nJune 2-6 · Location TBA\nJohn 15:4\n\nRegister now 👉 philippineyouthforchrist.org\n@Philippine Youth for Christ`;
+        const regNumText = displayNum ? `I am #${displayNum} to register for PYC 2027!` : `I just registered for PYC 2027!`;
+        const shareText = `${regNumText}\nJune 2-6, 2027 · Davao, Mindanao\n\nRegister now 👉 philippineyouthforchrist.org\n@Philippine Youth for Christ`;
         const shareUrl = 'https://philippineyouthforchrist.org';
-        const shareHashtags = 'PYC2027,Abide,PhilippineYouthForChrist';
+        const shareHashtags = 'PYC2027,PhilippineYouthForChrist';
 
         function shareToFacebook(e) {
             e.preventDefault();
@@ -820,13 +819,13 @@
 
         function shareToTwitter(e) {
             e.preventDefault();
-            const tweetText = `${regNumText}\nJune 2-6 · Location TBA\nJohn 15:4\n\nRegister now 👉`;
+            const tweetText = `${regNumText}\nJune 2-6, 2027 · Davao, Mindanao\n\nRegister now 👉`;
             const twitterUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(tweetText)}&url=${encodeURIComponent(shareUrl)}&hashtags=${shareHashtags}`;
             window.open(twitterUrl, '_blank', 'width=600,height=400,scrollbars=yes');
         }
 
         function copyShareText() {
-            const textToCopy = `${regNumText}\nJune 2-6 · Location TBA\nJohn 15:4\n\nRegister now 👉 philippineyouthforchrist.org\n@Philippine Youth for Christ`;
+            const textToCopy = `${regNumText}\nJune 2-6, 2027 · Davao, Mindanao\n\nRegister now 👉 philippineyouthforchrist.org\n@Philippine Youth for Christ`;
             
             navigator.clipboard.writeText(textToCopy).then(() => {
                 const btn = document.querySelector('.share-btn-copy');
