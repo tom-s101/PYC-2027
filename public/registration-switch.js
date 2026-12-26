@@ -40,6 +40,7 @@ if (typeof module !== 'undefined' && module.exports) {
             '#pycHold p { margin: 18px 0 0; max-width: 34em; font-size: 1.1rem; line-height: 1.55; color: #a1a1a6; }' +
             '#pycHold .hold-links { margin-top: 34px; display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }' +
             '#pycHold a { display: inline-block; padding: 13px 26px; border-radius: 999px; font-weight: 600; text-decoration: none; background: #d4a556; color: #000; }' +
+            '#pycHold .hold-break { flex-basis: 100%; height: 0; }' +
             '#pycHold a.quiet { background: transparent; color: #f5f5f7; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.35); }';
         document.head.appendChild(css);
 
@@ -54,7 +55,7 @@ if (typeof module !== 'undefined' && module.exports) {
                     ? 'PYC 2027 will be held in Davao, Mindanao. We will share lodging options and prices once the exact venue is announced.'
                     : 'Join us June 2&ndash;6, 2027 in Davao, Mindanao. The exact venue and prices will be announced soon.') + '</p>' +
                 '<p>Follow us on Facebook and Instagram for updates.</p>' +
-                '<div class="hold-links"><a href="/">Back to the home page</a>' +
+                '<div class="hold-links"><a href="/">Back to the home page</a><span class="hold-break"></span>' +
                 '<a class="quiet" href="https://www.facebook.com/share/1D9PJw6wkq/?mibextid=wwXIfr" target="_blank" rel="noopener">Facebook</a>' +
                 '<a class="quiet" href="https://www.instagram.com/philippineyouthforchrist?igsh=c2Q0MjAwbWh1cXZ2" target="_blank" rel="noopener">Instagram</a></div>';
             document.body.appendChild(box);
