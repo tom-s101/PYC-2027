@@ -26,3 +26,6 @@ module.exports = {
     bank_bpi: { bank: 'BPI', name: 'Febie Gemere Gacusan', number: '8989382005', qr: '/qr-bank-bpi.jpeg' }
   }
 };
+
+// Netlify gives every file here an address. This one only helps the others, so it answers "not found".
+module.exports.handler = async () => ({ statusCode: 404, body: 'Not found' });

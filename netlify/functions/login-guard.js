@@ -103,3 +103,6 @@ function loginHandler(allowed, hours) {
 }
 
 module.exports = { login, loginHandler };
+
+// Netlify gives every file here an address. This one only helps the others, so it answers "not found".
+module.exports.handler = async () => ({ statusCode: 404, body: 'Not found' });

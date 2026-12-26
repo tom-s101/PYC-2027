@@ -301,3 +301,6 @@ async function sendRejectedEmailBatch(reservations) {
 }
 
 module.exports = { sendPendingEmail, sendApprovedEmail, sendRejectedEmail, sendPendingEmailBatch, sendApprovedEmailBatch, sendRejectedEmailBatch };
+
+// Netlify gives every file here an address. This one only helps the others, so it answers "not found".
+module.exports.handler = async () => ({ statusCode: 404, body: 'Not found' });

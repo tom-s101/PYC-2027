@@ -47,3 +47,6 @@ async function findCompanion(supabase, name, pyc) {
 const fullName = r => (r.first_name + ' ' + r.last_name).trim();
 
 module.exports = { withLodgingOpen, findOwn, findCompanion, fullName };
+
+// Netlify gives every file here an address. This one only helps the others, so it answers "not found".
+module.exports.handler = async () => ({ statusCode: 404, body: 'Not found' });

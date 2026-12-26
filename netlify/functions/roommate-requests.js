@@ -16,3 +16,6 @@ async function activeRequests(supabase) {
 const isIn = (request, pyc) => up(request.requester_pyc) === up(pyc) || membersOf(request).some(m => up(m.pycNumber) === up(pyc));
 
 module.exports = { up, membersOf, activeRequests, isIn };
+
+// Netlify gives every file here an address. This one only helps the others, so it answers "not found".
+module.exports.handler = async () => ({ statusCode: 404, body: 'Not found' });

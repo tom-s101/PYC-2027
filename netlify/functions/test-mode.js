@@ -26,3 +26,6 @@ async function isTester(event) {
 }
 
 module.exports = { TEST_MARK, FIRST_TEST_NUMBER, REAL_NUMBERS_BELOW, isTest, testTag, isTester };
+
+// Netlify gives every file here an address. This one only helps the others, so it answers "not found".
+module.exports.handler = async () => ({ statusCode: 404, body: 'Not found' });
