@@ -764,11 +764,13 @@
         for (var i = 0; i < n; i++) {
             var slat = document.createElement('div');
             slat.className = 'slat';
-            slat.style.width = (100 / n) + '%';
+            // 1px overlap hides the hairline gaps browsers draw between the strips
+            slat.style.flex = '0 0 calc(' + (100 / n) + '% + 1px)';
+            slat.style.marginRight = '-1px';
             var img = document.createElement('div');
             img.className = 'slat-img';
-            img.style.width = (n * 100) + '%';
-            img.style.left = (-i * 100) + '%';
+            img.style.width = 'calc(' + (n * 100) + '% - ' + n + 'px)';
+            img.style.left = 'calc(' + (-i * 100) + '% + ' + i + 'px)';
             img.style.backgroundImage = 'url(' + SHUTTER.coverSrc + ')';
             slat.appendChild(img);
             slatBox.appendChild(slat);
